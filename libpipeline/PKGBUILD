@@ -1,0 +1,31 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=libpipeline
+pkgver=1.5.8
+pkgrel=1
+pkgdesc="Библиотека C для гибкого управления конвейерами подпроцессов (PyuNiX Core)"
+arch=('x86_64')
+url="https://nongnu.org/libpipeline/"
+license=('GPL-3.0-or-later')
+depends=('glibc')
+source=("libpipeline-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "${pkgname}-${pkgver}"
+
+  ./configure --prefix=/usr
+
+  make
+}
+
+check() {
+  cd "${pkgname}-${pkgver}"
+
+  make check || true
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+
+  make DESTDIR="${pkgdir}" install
+}

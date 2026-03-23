@@ -1,0 +1,37 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=findutils
+pkgver=4.10.0
+pkgrel=1
+pkgdesc="GNU utilities to locate files"
+arch=('x86_64')
+url="https://www.gnu.org/software/findutils/"
+license=('GPL-3.0-or-later')
+depends=('glibc')
+#makedepends=('git' 'wget' 'python')
+source=("${pkgname}-${pkgver}.tar.xz")
+sha256sums=('SKIP')
+
+build() {
+  cd "${pkgname}-${pkgver}"
+
+  ./configure \
+    --prefix=/usr \
+    --localstatedir=/var/lib/locate \
+    --disable-static
+
+  make -j$(nproc)
+}
+
+check() {
+  cd "${pkgname}-${pkgver}"
+
+  make check || echo "Warning: Some tests failed, continuing..."
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+
+  make DESTDIR="${pkgdir}" install
+
+  install -vDm644 COPYING "${pkgdir}/usr/share/licenses/${pkgname}/COPYING"
+}

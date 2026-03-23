@@ -1,0 +1,133 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=dracut
+pkgver=110
+pkgrel=1
+pkgdesc="An event driven initramfs infrastructure"
+arch=('x86_64')
+url="https://github.com/dracut-ng/dracut-ng"
+license=('GPL-2.0-or-later')
+depends=(
+  'bash'
+  'coreutils'
+  'cpio'
+  'filesystem'
+  'findutils'
+  'gawk'
+  'grep'
+  'kmod'
+  'pkgconf'
+  'procps-ng'
+  'sed'
+  'udev'
+  'util-linux'
+)
+makedepends=(
+#  'asciidoctor'
+  'bash-completion'
+#  'git'
+#  'rust'
+)
+optdepends=(
+  'binutils: --uefi option support'
+  'bluez: bluetooth (keyboard)'
+  'btrfs-progs: scan for Btrfs on block devices'
+  'busybox: allows use of busybox (on your own risk)'
+  'bzip2: bzip2 compression'
+  'cifs-utils: support CIFS'
+  'connman: support for connman networking'
+  'cryptsetup: support for encrypted with LUKS filesystems'
+  'dash: allows use of dash (on your own risk)'
+  'dhclient: legacy networking support'
+  'dmraid: dmraid dracut module support'
+  'e2fsprogs: ext2/3/4 filesystem support'
+  'elfutils: strip binaries to reduce initramfs size'
+  'f2fs-tools: fsfs filesystem support'
+  'fuse3: live on NTFS (dmsquash-live-ntfs module)'
+  'gzip: gzip compression'
+  'iproute2: legacy networking support'
+  'iputils: networking support'
+  'lvm2: support Logical Volume Manager'
+  'lzop: lzop compression'
+  'mdadm: support MD devices, also known as software RAID devices'
+  'memstrack: memstrack module support'
+  'nbd: support network block devices'
+  'ndctl: NVDIMM support'
+  'networkmanager: networkmanager support'
+  'nfs-utils: support NFS'
+  'ntfs-3g: live on NTFS (dmsquash-live-ntfs module)'
+  'nvme-cli: NVMe-oF support (nvmf module)'
+  'open-iscsi: support iSCSI (iscsi module)'
+  'openssh: install ssh and scp along with config files and specified keys (ssh-client module)'
+  'pigz: faster gzip compression'
+  'plymouth: plymouth boot splash'
+  'rng-tools: enable rngd service to help generating entropy early during boot'
+  'sbsigntools: uefi_secureboot_cert/key configuration option support'
+  'squashfs-tools: support for building a squashed initramfs'
+  'tar: live tar image'
+  'tpm2-tools: tpm2 support for e.g. LUKS'
+  'xz: xz compression'
+)
+provides=('initramfs')
+backup=('etc/dracut.conf')
+source=(
+  "${pkgname}-${pkgver}.tar.gz"
+  pyunix.conf
+  dracut-{install,remove}.script
+  90-dracut-install.hook
+  60-dracut-remove.hook)
+sha512sums=('SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP'
+)
+
+prepare() {
+
+  cd "${srcdir}/dracut-ng-${pkgver}"
+
+  sed -i 's/asciidoctor/true/g' Makefile
+
+  mkdir -p man
+  touch man/dracut.8 man/lsinitrd.1 man/dracut.conf.5 \
+        man/dracut.cmdline.7 man/dracut.bootup.7 man/dracut-catimages.8 \
+        man/dracut.usage.8 man/dracut.modules.7
+
+  mkdir -p modules.d/77dracut-systemd/ modules.d/77initqueue/
+  touch modules.d/77dracut-systemd/dracut-cmdline.service.8 \
+        modules.d/77dracut-systemd/dracut-mount.service.8 \
+        modules.d/77dracut-systemd/dracut-shutdown.service.8 \
+        modules.d/77dracut-systemd/dracut-pre-mount.service.8 \
+        modules.d/77dracut-systemd/dracut-pre-pivot.service.8 \
+        modules.d/77dracut-systemd/dracut-pre-trigger.service.8 \
+        modules.d/77dracut-systemd/dracut-pre-udev.service.8 \
+        modules.d/77initqueue/dracut-initqueue.service.8
+}
+
+build() {
+  local prefix=/usr sysconfdir=/etc
+
+  cd dracut-ng-${pkgver}
+
+  ./configure \
+    --sysconfdir=${sysconfdir} \
+    --prefix=${prefix} \
+    --libdir=${prefix}/lib \
+    --bashcompletiondir=$(pkg-config --variable=completionsdir bash-completion) \
+    --systemdsystemunitdir=no
+  make
+}
+
+package() {
+  cd "${srcdir}/dracut-ng-${pkgver}"
+
+  DESTDIR="$pkgdir" make install
+
+  install -Dm 755 $srcdir/pyunix.conf $pkgdir/etc/dracut.conf.d/01-pyunix.conf
+
+  install -Dm755 "${srcdir}"/dracut-install.script "${pkgdir}"/usr/share/libalpm/scripts/dracut-install
+  install -Dm755 "${srcdir}"/dracut-remove.script "${pkgdir}"/usr/share/libalpm/scripts/dracut-remove
+  install -Dm644 -t "${pkgdir}"/usr/share/libalpm/hooks "${srcdir}"/*.hook
+}
+

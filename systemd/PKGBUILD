@@ -1,0 +1,123 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=systemd
+pkgver=260
+pkgrel=1
+pkgdesc="System and service manager (includes udev)"
+arch=('x86_64')
+url="https://systemd.io"
+license=('GPL-2.0-or-later' 'LGPL-2.1-or-later')
+
+depends=(
+  'glibc' 'libcap' 'libxcrypt' 'bash' 'hwdata'
+  'libelf' 'xz' 'pcre2' 'audit' 'openssl'
+  'lz4' 'kmod' 'util-linux' 'dbus' 'pam'
+  'zstd' 'acl'
+)
+
+makedepends=(
+  'meson' 'acl' 'lz4' 'xz' 'pam' 'libelf'
+  'intltool' 'kmod' 'pcre2' 'audit' 'p11-kit'
+  'curl' 'bash-completion' 'libarchive' 'gperf'
+  'python' 'python-jinja' 'libcap' 'libxcrypt'
+)
+
+provides=('udev' 'libudev.so' 'libsystemd.so' 'systemd-libs' 'libsystemd')
+conflicts=('udev' 'udev-openrc' 'elogind')
+
+source=(
+  "v${pkgver}.tar.gz"
+  'systemd-user.pam'
+  'systemd-hook'
+  'loader.conf'
+  'pyunix.conf'
+  '35-systemd-update.hook'
+  '35-systemd-udev-reload.hook'
+  '35-systemd-enqueue-marked.hook'
+  '30-systemd-daemon-reload-user.hook'
+  '30-systemd-daemon-reload-system.hook'
+  '25-systemd-sysctl.hook'
+  '25-systemd-hwdb.hook'
+  '25-systemd-catalog.hook'
+  '25-systemd-binfmt.hook'
+  '21-systemd-tmpfiles.hook'
+  '20-systemd-sysusers.hook'
+)
+
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+build() {
+  cd "systemd-${pkgver}"
+
+  local _meson_options=(
+    --prefix=/usr
+    --libdir=/usr/lib
+    --sysconfdir=/etc
+    --localstatedir=/var
+
+    -Dmode=release
+    -Dversion-tag="${pkgver}-pyunix"
+    -Dshared-lib-tag="${pkgver}"
+    -Dvcs-tag=false
+
+    -D bpf-framework=false
+    -Dima=false
+    -Dselinux=disabled
+    -Dvmlinux-h=provided
+    -Dvmlinux-h-path=/usr/src/linux/vmlinux.h
+
+    -Dbootloader=disabled
+    -Defi=false
+
+    -Ddefault-locale='C.UTF-8'
+    -Dlocalegen-path=/usr/bin/locale-gen
+    -Ddns-over-tls=openssl
+    -Dfallback-hostname='pyunix'
+    -Dntp-servers="${_timeservers[*]}"
+    -Ddns-servers="${_nameservers[*]}"
+
+    -Ddbuspolicydir=/usr/share/dbus-1/system.d
+    -Dnologin-path=/usr/bin/nologin
+    -Dsshdprivsepdir=/usr/share/empty.sshd
+    -Dcompat-sysv-interfaces=false
+
+    -Dman=false
+    -Dhtml=false
+    -Dtests=false
+    -Dinstall-tests=false
+
+    -Dsbat-distro='pyunix'
+    -Dsbat-distro-summary='PyuNiX GNU/Linux'
+    -Dsbat-distro-pkgname="${pkgname}"
+    -Dsbat-distro-version="${pkgver}"
+    -Dsbat-distro-url="https://pyunix.ru/packages/${pkgname}/"
+  )
+
+  meson setup build "${_meson_options[@]}"
+  meson compile -C build
+}
+
+package() {
+  cd "systemd-${pkgver}"
+  DESTDIR="$pkgdir" meson install -C build
+
+  install -Dm644 "$srcdir/systemd-user.pam" "$pkgdir/etc/pam.d/systemd-user"
+
+  rm -rf "$pkgdir/usr/lib/systemd/system/multi-user.target.wants/remote-fs.target"
+  touch "$pkgdir/etc/machine-id"
+
+  install -dm755 "$pkgdir/usr/share/libalpm/hooks"
+  install -m644 "$srcdir"/*.hook "$pkgdir/usr/share/libalpm/hooks/"
+
+  install -Dm755 "$srcdir/systemd-hook" "$pkgdir/usr/share/libalpm/scripts/systemd-hook"
+
+  install -dm755 "$pkgdir/usr/share/systemd/bootctl"
+  install -m644 "$srcdir/pyunix.conf" "$pkgdir/usr/share/systemd/bootctl/"
+  install -m644 "$srcdir/loader.conf" "$pkgdir/usr/share/systemd/bootctl/"
+
+  install -dm755 "$pkgdir/usr/bin"
+  ln -s ../lib/systemd/systemd "$pkgdir/usr/bin/init"
+}
+
+_______________
+
+wget https://github.com/systemd/systemd/archive/refs/tags/v260.tar.gz

@@ -1,0 +1,38 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=gpgme
+pkgver=1.24.3
+pkgrel=1
+pkgdesc="C wrapper library for GnuPG"
+arch=('x86_64')
+url="https://www.gnupg.org/related_software/gpgme/"
+license=('GPL-2.0-or-later' 'LGPL-2.1-or-later')
+depends=('glibc' 'libgpg-error' 'libassuan' 'gnupg')
+makedepends=('git')
+provides=('libgpgme.so')
+options=('!emptydirs')
+source=("${pkgname}-${pkgver}.tar.bz2")
+sha256sums=('SKIP')
+
+build() {
+  cd "${pkgname}-${pkgver}"
+
+  ./configure \
+    --prefix=/usr \
+    --disable-static \
+    --disable-fd-passing \
+    --disable-gpgsm-test
+
+  make
+}
+
+check() {
+  cd "${pkgname}-${pkgver}"
+
+  make check || true
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+
+  make DESTDIR="${pkgdir}" install
+}

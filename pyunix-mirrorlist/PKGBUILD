@@ -1,0 +1,18 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=pyunix-mirrorlist
+pkgver=20260322
+pkgrel=1
+pkgdesc="PyuNiX mirror list for use by pacman"
+arch=('any')
+url="https://pyunix.ru"
+source=(mirrorlist)
+license=('GPL')
+provides=('pacman-mirrorlist')
+conflicts=('pacman-mirrorlist')
+replaces=('pacman-mirrorlist')
+backup=(etc/pacman.d/mirrorlist)
+sha256sums=('SKIP')
+
+package() {
+  install -Dm644 "${srcdir}/mirrorlist" "${pkgdir}/etc/pacman.d/mirrorlist"
+}

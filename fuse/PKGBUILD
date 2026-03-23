@@ -1,0 +1,42 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgbase=fuse3
+pkgname=(fuse-common fuse)
+pkgver=3.18.2
+pkgrel=1
+pkgdesc='Interface for userspace programs to export a filesystem to the Linux kernel'
+url='https://github.com/libfuse/libfuse'
+arch=('x86_64')
+license=('GPL2')
+makedepends=('pkg-config' 'meson' 'udev' 'pkg-config')
+options=('!emptydirs')
+source=("fuse-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "fuse-${pkgver}"
+
+  rm -rf build
+  meson --prefix=/usr --libdir=/usr/lib --sbindir=bin -D examples=false . build
+  cd build
+  ninja
+}
+
+package_fuse-common() {
+  pkgdesc="Common files for fuse2/3 packages"
+  backup=(etc/fuse.conf)
+
+  cd "fuse-${pkgver}"
+  install -Dm644 util/fuse.conf "${pkgdir}"/etc/fuse.conf
+}
+
+package_fuse() {
+  depends=('fuse-common' 'glibc')
+
+  cd "fuse-${pkgver}/build"
+
+  DESTDIR="${pkgdir}" ninja install
+
+  rm -f "${pkgdir}"/etc/fuse.conf
+  rm -rf "${pkgdir}"/etc/init.d
+  rm -rf "${pkgdir}"/dev
+}

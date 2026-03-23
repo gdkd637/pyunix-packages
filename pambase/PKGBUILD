@@ -1,0 +1,31 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=pambase
+pkgver=20260317
+pkgrel=1
+pkgdesc="Base PAM configuration for services"
+arch=(any)
+url="https://www.artixlinux.org"
+license=(GPL-3.0-or-later)
+backup=(
+  etc/pam.d/system-auth
+  etc/pam.d/system-local-login
+  etc/pam.d/system-login
+  etc/pam.d/system-remote-login
+  etc/pam.d/system-services
+  etc/pam.d/other
+)
+replaces=('pambase-turnstile')
+source=(
+  system-auth
+  system-local-login
+  system-login
+  system-remote-login
+  system-services
+  other
+)
+sha512sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+
+package() {
+  install -vDm 644 "${source[@]}" -t "$pkgdir/etc/pam.d/"
+}

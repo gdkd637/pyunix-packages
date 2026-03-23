@@ -1,0 +1,41 @@
+# Maintainer: Tobias Powalowski <tpowa@archlinux.org>
+pkgname=pciutils
+pkgver=3.14.0
+pkgrel=1
+pkgdesc="PCI bus configuration space access library and tools"
+arch=(x86_64)
+license=('GPL-2.0-only')
+url="https://mj.ucw.cz/sw/pciutils/"
+depends=(
+  glibc
+  hwdata
+  kmod
+)
+makedepends=('git')
+optdepends=(
+  'which: for update-pciids'
+  'grep: for update-pciids'
+  'curl: for update-pciids'
+)
+source=("${pkgname}-${pkgver}.tar.gz")
+sha512sums=('SKIP')
+
+build() {
+  cd "${srcdir}/${pkgname}-${pkgver}"
+  make OPT="${CFLAGS}" ZLIB=no SHARED=no PREFIX=/usr LIBDIR=/usr/lib SHAREDIR=/usr/share/hwdata MANDIR=/usr/share/man SBINDIR=/usr/bin lib/libpci.a
+  cp lib/libpci.a "${srcdir}/"
+  make clean
+  make OPT="${CFLAGS}" ZLIB=no SHARED=yes PREFIX=/usr SBINDIR=/usr/bin SHAREDIR=/usr/share/hwdata MANDIR=/usr/share/man all
+}
+
+package() {
+  cd "${srcdir}/${pkgname}-${pkgver}"
+  make SHARED=yes PREFIX=/usr SBINDIR=/usr/bin SHAREDIR=/usr/share/hwdata MANDIR=/usr/share/man DESTDIR="${pkgdir}" install install-lib
+  rm -rf "${pkgdir}"/usr/share/hwdata
+}
+
+_____________
+
+wget https://www.kernel.org/pub/software/utils/pciutils/pciutils-3.14.0.tar.gz
+
+wget  https://github.com/pciutils/pciutils/releases/download/v3.14.0/pciutils-3.14.0.tar.gz

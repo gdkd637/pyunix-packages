@@ -1,0 +1,41 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=ed
+pkgver=1.22.5
+pkgrel=1
+pkgdesc="The standard GNU line editor"
+arch=('x86_64')
+url="https://www.gnu.org/software/ed/"
+license=('GPL-3.0-or-later')
+depends=('glibc' 'sh')
+options=(!emptydirs)
+source=("${pkgname}-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "${pkgname}-${pkgver}"
+
+  ./configure \
+    --prefix=/usr \
+    --bindir=/usr/bin \
+    --infodir=/usr/share/info \
+    --mandir=/usr/share/man \
+    CC=gcc \
+    CFLAGS="${CFLAGS}" \
+    LDFLAGS="${LDFLAGS}"
+
+  make
+}
+
+check() {
+  cd "${pkgname}-${pkgver}"
+  make check || warning "ed tests failed"
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+
+  make DESTDIR="${pkgdir}" install
+
+  install -Dm644 COPYING "${pkgdir}/usr/share/licenses/${pkgname}/COPYING"
+}
+

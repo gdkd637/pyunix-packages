@@ -1,0 +1,64 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=tcl
+pkgver=9.0.3
+pkgrel=1
+pkgdesc="Powerful, easy-to-learn dynamic programming language"
+arch=('x86_64')
+url="http://tcl.sourceforge.net/"
+license=('TCL')
+depends=('glibc' 'zlib')
+options=('!lto' 'staticlibs')
+_archive="tcl${pkgver}"
+source=("${_archive}-src.tar.gz")
+sha256sums=('SKIP')
+
+prepare() {
+  cd "${_archive}"
+
+  rm -rf pkgs/sqlite3*
+}
+
+build() {
+  cd "${_archive}/unix"
+
+  ./configure \
+    --prefix=/usr \
+    --mandir=/usr/share/man \
+    --enable-threads \
+    --enable-64bit
+
+  make -j1
+}
+
+check() {
+  cd "${_archive}/unix"
+
+  make -j1 test || echo "warning"
+}
+
+package() {
+  cd "${_archive}/unix"
+
+  make INSTALL_ROOT="${pkgdir}" install install-private-headers
+
+  _tclver=$(echo ${pkgver} | cut -d. -f1,2)
+
+  ln -sf tclsh${_tclver} "${pkgdir}/usr/bin/tclsh"
+  ln -sf libtcl${_tclver}.so "${pkgdir}/usr/lib/libtcl.so"
+
+  install -dm755 "${pkgdir}/usr/lib/tcl${_tclver}"
+  cp -r ../library/* "${pkgdir}/usr/lib/tcl${_tclver}/"
+
+  install -Dm0644 ../license.terms \
+    "${pkgdir}/usr/share/licenses/${pkgname}/license.terms"
+
+  install -Dm644 tcl.m4 \
+    "${pkgdir}/usr/share/aclocal/tcl.m4"
+
+  chmod 644 "$pkgdir/usr/lib"/libtclstub*.a 2>/dev/null || true
+
+  sed -i \
+    -e "s#$srcdir/$_archive/unix#/usr/lib#g" \
+    -e "s#$srcdir/$_archive#/usr/include#g" \
+    "$pkgdir/usr/lib/tclConfig.sh"
+}

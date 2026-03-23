@@ -1,0 +1,92 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=util-linux
+pkgver=2.41.3
+pkgrel=1
+pkgdesc="Essential Linux utilities (mount, login, fdisk, etc.)"
+arch=('x86_64')
+url="https://www.kernel.org/pub/linux/utils/util-linux/"
+license=('GPL-2.0-or-later')
+depends=(
+  'glibc'
+  'libcap'
+  'ncurses'
+  'coreutils'
+  'file'
+  'libxcrypt'
+  'pam'
+  'readline'
+  'shadow'
+  'libudev'
+  'zlib'
+)
+makedepends=(
+  'pam'
+  'python'
+  'sqlite'
+  'libudev'
+  'libxcrypt'
+  'git'
+)
+source=(
+  "${pkgname}-${pkgver}.tar.xz"
+  "60-rfkill.rules"
+  "common.pam"
+  "login.pam"
+  "remote.pam"
+  "runuser.pam"
+  "su.pam"
+  "util-linux.sysusers"
+)
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+build() {
+  cd "${pkgname}-${pkgver}"
+
+  ./configure \
+    --prefix=/usr \
+    --bindir=/usr/bin \
+    --sbindir=/usr/bin \
+    --libdir=/usr/lib \
+    --sysconfdir=/etc \
+    --localstatedir=/var \
+    --disable-silent-rules \
+    --enable-libmount \
+    --enable-libblkid \
+    --enable-mount \
+    --enable-login \
+    --enable-su \
+    --enable-runuser \
+    --enable-agetty \
+    --enable-fdisk \
+    --enable-libcap \
+    --enable-pam \
+    --with-udev \
+    --with-systemd=no \
+    --with-systemdsystemunitdir=no \
+    --disable-chfn-chsh \
+    --disable-setpriv
+
+  make
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="$pkgdir" install
+
+  install -dm755 "${pkgdir}/etc/pam.d"
+  install -m644 "${srcdir}/login.pam"    "${pkgdir}/etc/pam.d/login"
+  install -m644 "${srcdir}/su.pam"       "${pkgdir}/etc/pam.d/su"
+  install -m644 "${srcdir}/runuser.pam"  "${pkgdir}/etc/pam.d/runuser"
+  install -m644 "${srcdir}/remote.pam"   "${pkgdir}/etc/pam.d/remote"
+
+  install -m644 "${srcdir}/common.pam"   "${pkgdir}/etc/pam.d/system-auth"
+
+  install -dm755 "${pkgdir}/usr/lib/sysusers.d"
+  install -m644 "${srcdir}/util-linux.sysusers" "${pkgdir}/usr/lib/sysusers.d/util-linux.conf"
+
+  install -dm755 "${pkgdir}/usr/lib/udev/rules.d"
+  install -m644 "${srcdir}/60-rfkill.rules" "${pkgdir}/usr/lib/udev/rules.d/60-rfkill.rules"
+
+  rm -f "${pkgdir}/usr/share/man/man1/chfn.1"
+  rm -f "${pkgdir}/usr/share/man/man1/chsh.1"
+}

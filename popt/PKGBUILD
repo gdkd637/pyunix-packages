@@ -1,0 +1,24 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=popt
+pkgver=1.19
+pkgrel=2
+pkgdesc="A commandline option parser"
+arch=('x86_64')
+url="https://github.com/rpm-software-management/popt"
+license=('custom')
+depends=('glibc')
+options=('staticlibs')
+source=("${pkgname}-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "${pkgname}-${pkgver}"
+  CFLAGS+=" -ffat-lto-objects" ./configure --prefix=/usr
+  make
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+  install -Dm644 COPYING "${pkgdir}"/usr/share/licenses/${pkgname}/LICENSE
+}

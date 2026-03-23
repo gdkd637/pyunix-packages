@@ -1,0 +1,50 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=attr
+pkgver=2.5.2
+pkgrel=1
+pkgdesc="Library and utilities for working with extended FS attributes"
+arch=('x86_64')
+url="https://savannah.nongnu.org/projects/attr"
+license=('LGPL-2.1-or-later')
+depends=('glibc')
+makedepends=('gettext')
+replaces=('xfsattr')
+provides=('xfsattr' 'libattr.so')
+conflicts=('xfsattr')
+backup=('etc/xattr.conf')
+source=("${pkgname}-${pkgver}.tar.xz")
+sha256sums=('SKIP')
+
+prepare() {
+  cd "${pkgname}-${pkgver}"
+
+  sed -i '/nfs/d' xattr.conf
+}
+
+build() {
+  cd "${pkgname}-${pkgver}"
+
+  ./configure \
+    --prefix=/usr \
+    --libdir=/usr/lib \
+    --libexecdir=/usr/lib \
+    --sysconfdir=/etc \
+    --disable-static
+
+  make
+}
+
+check() {
+  cd "${pkgname}-${pkgver}"
+
+  make check
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+
+  make DESTDIR="${pkgdir}" install
+
+  install -vDm644 doc/COPYING.LGPL -t "${pkgdir}/usr/share/licenses/${pkgname}/"
+  install -vDm644 doc/COPYING -t "${pkgdir}/usr/share/licenses/${pkgname}/"
+}

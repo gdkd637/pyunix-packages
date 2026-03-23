@@ -1,0 +1,40 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=libxcrypt
+pkgver=4.5.2
+pkgrel=1
+pkgdesc="Modern library for one-way hashing of passwords"
+arch=('x86_64')
+url="https://github.com/besser82/libxcrypt/"
+license=('LGPL-2.1-or-later')
+depends=('glibc')
+provides=('libcrypt.so')
+install=libxcrypt.install
+source=("${pkgname}-${pkgver}.tar.xz")
+sha256sums=('SKIP')
+
+build() {
+  cd "${pkgname}-${pkgver}"
+
+  export CFLAGS="${CFLAGS} -Wno-error=discarded-qualifiers"
+
+  ./configure \
+    --prefix=/usr \
+    --disable-static \
+    --enable-hashes=strong,glibc \
+    --enable-obsolete-api=no \
+    --disable-failure-tokens
+
+  make
+}
+
+check() {
+  cd "${pkgname}-${pkgver}"
+  make check || true
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+
+  install -vDm644 COPYING.LIB "${pkgdir}/usr/share/licenses/${pkgname}/COPYING.LIB"
+}

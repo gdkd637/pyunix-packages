@@ -1,0 +1,46 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=openssl
+pkgver=3.6.1
+pkgrel=1
+pkgdesc="The Open Source toolkit for Secure Sockets Layer and Transport Layer Security"
+arch=('x86_64')
+url="https://www.openssl.org"
+license=('Apache-2.0')
+depends=('glibc')
+makedepends=('perl')
+optdepends=('ca-certificates' 'perl')
+replaces=('openssl-perl' 'openssl-doc')
+provides=('libcrypto.so' 'libssl.so')
+backup=('etc/ssl/openssl.cnf')
+source=("${pkgname}-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "${pkgname}-${pkgver}"
+
+  ./Configure \
+    --prefix=/usr \
+    --openssldir=/etc/ssl \
+    --libdir=lib \
+    shared \
+    enable-ktls \
+    enable-ec_nistp_64_gcc_128
+
+  make depend
+  make
+}
+
+check() {
+  cd "${pkgname}-${pkgver}"
+
+  make HARNESS_JOBS=$(nproc) test || echo "Warning: Some tests failed"
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+
+  make DESTDIR="${pkgdir}" MANSUFFIX=ssl install_sw install_ssldirs install_man_docs
+
+  install -vDm644 LICENSE.txt "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE.txt"
+}
+

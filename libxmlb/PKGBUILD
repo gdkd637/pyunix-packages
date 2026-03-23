@@ -1,0 +1,32 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=libxmlb
+pkgver=0.3.25
+pkgrel=1
+pkgdesc="Library to help create and query binary XML blobs"
+arch=(x86_64)
+url="https://github.com/hughsie/libxmlb"
+license=(LGPL-2.1-only)
+depends=(gcc-libs glibc xz zstd)
+makedepends=(meson)
+#checkdepends=(shared-mime-info)
+source=("${pkgname}-${pkgver}.tar.xz")
+sha256sums=('SKIP')
+
+build() {
+  pyunix-meson ${pkgname}-${pkgver} build \
+    -D stemmer=false \
+    -D tests=false \
+    -D introspection=false\
+    -D gtkdoc=false
+
+  meson compile -C build
+}
+
+#check() {
+#  meson test -C build --print-errorlogs
+#}
+
+package() {
+  meson install -C build --destdir "${pkgdir}"
+  rm -rf "${pkgdir}"/usr/{lib,share}/installed-tests/
+}

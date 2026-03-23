@@ -1,0 +1,43 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=efibootmgr
+pkgver=18
+pkgrel=3
+pkgdesc="Linux user-space application to modify the EFI Boot Manager"
+arch=(x86_64)
+url="https://github.com/rhboot/efibootmgr"
+license=(GPL-2.0-or-later)
+depends=(
+  glibc
+  popt
+)
+makedepends=(
+  efivar
+#  git
+)
+source=("${pkgname}-${pkgver}.tar.bz2")
+sha512sums=('SKIP')
+
+
+build() {
+  cd "${pkgname}-${pkgver}"
+  make \
+     LIBDIR=/usr/lib \
+     SBINDIR=/usr/bin \
+     EFIDIR=pyunix
+}
+
+package() {
+  depends+=(
+    efivar libefiboot.so libefivar.so
+  )
+
+  cd "${pkgname}-${pkgver}"
+  make \
+    DESTDIR="$pkgdir" \
+    LIBDIR=/usr/lib \
+    SBINDIR=/usr/bin \
+    EFIDIR=pyunix \
+    install
+
+  install -vDm 644 README.md -t "$pkgdir/usr/share/doc/$pkgname/"
+}

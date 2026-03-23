@@ -1,0 +1,32 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=libnsl
+pkgver=2.0.1
+pkgrel=1
+pkgdesc="Public client interface library for NIS(YP)"
+arch=(x86_64)
+url="https://github.com/thkukuk/libnsl"
+license=(LGPL-2.1-only)
+depends=(
+  glibc
+  libtirpc
+)
+provides=(libnsl.so)
+source=("${pkgname}-${pkgver}.tar.xz")
+sha512sums=('SKIP')
+b2sums=('SKIP')
+
+prepare() {
+  cd $pkgname-$pkgver
+  autoreconf -fiv
+}
+
+build() {
+  cd $pkgname-$pkgver
+  ./configure --prefix=/usr --disable-static
+  make
+}
+
+package() {
+  make DESTDIR="$pkgdir" install -C $pkgname-$pkgver
+  install -vDm 644 $pkgname-$pkgver/{AUTHORS,NEWS,README} -t "$pkgdir/usr/share/doc/$pkgname/"
+}

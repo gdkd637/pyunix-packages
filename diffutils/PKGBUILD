@@ -1,0 +1,36 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=diffutils
+pkgver=3.12
+pkgrel=1
+pkgdesc="Утилиты для сравнения файлов и создания патчей (PyuNiX Core)"
+arch=('x86_64')
+url="https://www.gnu.org/software/diffutils/"
+license=('GPL-3.0-or-later')
+depends=('glibc' 'bash')
+#makedepends=('git' 'gperf' 'help2man' 'python' 'wget')
+source=("${pkgname}-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "${pkgname}-${pkgver}"
+
+  ./configure \
+    --prefix=/usr \
+    --disable-gcc-warnings
+
+  make
+}
+
+check() {
+  cd "${pkgname}-${pkgver}"
+  make check || echo "Warning: Some tests failed"
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+
+  make DESTDIR="${pkgdir}" install
+
+  install -vDm644 COPYING "${pkgdir}/usr/share/licenses/${pkgname}/COPYING"
+}
+

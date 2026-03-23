@@ -1,0 +1,53 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=wget
+pkgver=2.2.1
+pkgrel=1
+pkgdesc='Network utility to retrieve files from the web'
+url='https://www.gnu.org/software/wget/wget.html'
+arch=('x86_64')
+license=('GPL-3.0-or-later')
+depends=('glibc' 'zlib' 'openssl' 'pcre2')
+checkdepends=('python')
+makedepends=('autoconf' 'gperf' 'perl')
+optdepends=('ca-certificates: HTTPS downloads')
+backup=('etc/wgetrc')
+source=("wget2-2.2.1.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "${srcdir}/wget2-${pkgver}"
+
+  ./configure \
+    --prefix=/usr \
+    --sysconfdir=/etc \
+    --disable-rpath \
+    --enable-nls \
+    --with-ssl=openssl
+  make
+
+  cd po
+  for po in *.po; do
+    msgfmt "${po}" -o "${po%.po}.mo"
+  done
+}
+
+check() {
+  cd "${srcdir}/wget2-${pkgver}"
+  make check < /dev/null
+}
+
+package() {
+  cd "${srcdir}/wget2-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+
+  cd po
+  for wget_mo in *.mo; do
+    install -Dm 644 "${wget_mo}" "${pkgdir}/usr/share/locale/${wget_mo%.mo}/LC_MESSAGES/${pkgname}.mo"
+  done
+
+  for wget_gnulib_mo in *.gmo; do
+    install -Dm 644 "${wget_gnulib_mo}" "${pkgdir}/usr/share/locale/${wget_gnulib_mo%.gmo}/LC_MESSAGES/${pkgname}-gnulib.mo"
+  done
+
+  ln -s wget2 "${pkgdir}/usr/bin/wget"
+}

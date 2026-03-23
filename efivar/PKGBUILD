@@ -1,0 +1,48 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=efivar
+pkgdesc="Tools and libraries to work with EFI variables"
+pkgver=39
+pkgrel=1
+arch=(x86_64)
+url="https://github.com/rhboot/efivar"
+license=(LGPL-2.1-or-later)
+depends=(glibc)
+makedepends=(
+  git
+#  mandoc
+)
+#checkdepends=(grub)
+provides=(
+  libefiboot.so
+  libefisec.so
+  libefivar.so
+)
+source=("${pkgname}-${pkgver}.tar.gz")
+sha512sums=('SKIP')
+
+build() {
+  cd "${pkgname}-${pkgver}"
+
+  make ERRORS='' SUBDIRS=src
+}
+
+#check() {
+#  make GRUB_PREFIX=grub test -k -j1 -C $pkgname
+#}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+
+  make \
+    V=1 \
+    DESTDIR="$pkgdir" \
+    libdir=/usr/lib/ \
+    bindir=/usr/bin/ \
+    includedir=/usr/include/ \
+    SUBDIRS=src \
+    install
+
+  install -vDm 644 COPYING "$pkgdir/usr/share/licenses/$pkgname/COPYING"
+  install -vDm 644 README.md -t "$pkgdir/usr/share/doc/$pkgname/"
+}
+

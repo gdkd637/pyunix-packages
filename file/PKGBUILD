@@ -1,0 +1,42 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=file
+pkgver=5.47
+pkgrel=1
+pkgdesc="File type identification utility"
+arch=('x86_64')
+url="https://www.darwinsys.com/file/"
+license=('custom')
+depends=('glibc' 'zlib' 'bzip2' 'xz' 'zstd' 'libseccomp')
+#makedepends=('git')
+provides=('libmagic.so')
+options=('!emptydirs')
+source=("${pkgname}-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "${pkgname}-${pkgver}"
+
+  ./configure \
+    --prefix=/usr \
+    --datadir=/usr/share/file \
+    --enable-fsect-man5 \
+    --enable-libseccomp \
+    --disable-static
+
+  sed -i -e 's/ -shared / -Wl,-O1,--as-needed\0/g' libtool
+
+  make
+}
+
+check() {
+  cd "${pkgname}-${pkgver}"
+  make check
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+
+  make DESTDIR="${pkgdir}" install
+
+  install -vDm644 COPYING "${pkgdir}/usr/share/licenses/${pkgname}/COPYING"
+}

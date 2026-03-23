@@ -1,0 +1,25 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=libcap
+pkgver=2.77
+pkgrel=1
+pkgdesc="POSIX 1003.1e capabilities"
+arch=('x86_64')
+url="https://sites.google.com/site/fullycapable/"
+license=('BSD-3-Clause' 'GPL-2.0-only')
+depends=('glibc' 'pam')
+makedepends=('linux-api-headers')
+provides=('libcap.so' 'libpsx.so')
+source=("${pkgname}-${pkgver}.tar.xz")
+sha256sums=('SKIP')
+
+build() {
+    cd "${pkgname}-${pkgver}"
+    make prefix=/usr lib=lib DYNAMIC=yes RAISE_SETFCAP=no KERNEL_HEADERS=/usr/include sbindir=bin
+}
+
+package() {
+    cd "${pkgname}-${pkgver}"
+    make DESTDIR="$pkgdir" RAISE_SETFCAP=no prefix=/usr lib=lib sbindir=bin install
+
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/${pkgname}/LICENSE"
+}

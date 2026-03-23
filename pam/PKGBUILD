@@ -1,0 +1,61 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=pam
+pkgver=1.7.2
+pkgrel=1
+pkgdesc="Linux Pluggable Authentication Modules"
+arch=('x86_64')
+url="https://github.com/linux-pam/linux-pam"
+license=('GPL-2.0-only')
+depends=(
+  glibc
+  libxcrypt
+  pambase
+  audit
+  libnsl
+)
+makedepends=(
+  flex
+  meson
+)
+provides=('libpam.so' 'libpamc.so' 'libpam_misc.so')
+backup=(
+  etc/security/{access.conf,faillock.conf,group.conf,limits.conf,namespace.conf,namespace.init,pwhistory.conf,pam_env.conf,time.conf}
+  etc/environment
+)
+source=("Linux-PAM-${pkgver}.tar.xz")
+sha256sums=('SKIP')
+
+
+build() {
+  cd "Linux-PAM-${pkgver}"
+
+  echo -e '#!/bin/sh\nexit 0' > ./xsltproc
+  chmod +x ./xsltproc
+
+  pyunix-meson . build \
+    -Dlogind=disabled \
+    -Deconf=disabled \
+    -Dselinux=disabled \
+    -Delogind=enabled \
+    -Dpam_userdb=disabled \
+    -Dpwaccess=disabled \
+    -Dpwaccess=disabled \
+    -Dvendordir=''
+
+  meson compile -C build
+}
+
+check() {
+  meson test -C build
+}
+
+package() {
+  cd "Linux-PAM-${pkgver}"
+
+  meson install -C build --destdir "${pkgdir}"
+  install -Dm 644 $pkgname.tmpfiles "${pkgdir}"/usr/lib/tmpfiles.d/${pkgname}.conf
+
+  chmod +s "${pkgdir}"/usr/bin/unix_chkpwd
+
+  rm "${pkgdir}"/usr/share/doc/Linux-PAM/*.pdf
+}

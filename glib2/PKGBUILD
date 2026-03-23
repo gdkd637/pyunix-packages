@@ -1,0 +1,132 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgbase=glib2
+pkgname=(
+  glib2
+  glib2-devel
+)
+pkgver=2.88.0
+pkgrel=1
+pkgdesc="Low level core library"
+url="https://gitlab.gnome.org/GNOME/glib"
+license=(LGPL-2.1-or-later)
+arch=(x86_64)
+depends=(
+  bash
+  glibc
+  libffi
+  pcre2
+  zlib
+)
+makedepends=(
+  gettext
+  libelf
+  meson
+  python
+  python-packaging
+)
+source=("glib-${pkgver}.tar.xz"
+        "gio-querymodules.hook"
+        "glib-compile-schemas.hook"
+)
+b2sums=('SKIP'
+        'SKIP'
+        'SKIP'
+)
+
+_pick() {
+  local p="$1" f d; shift
+  for f; do
+    if [ -e "$f" ] || [ -L "$f" ]; then
+      d="$srcdir/$p/${f#$pkgdir/}"
+      mkdir -p "$(dirname "$d")"
+      mv "$f" "$d"
+      rmdir -p --ignore-fail-on-non-empty "$(dirname "$f")"
+    fi
+  done
+}
+
+build() {
+  local meson_options=(
+    --prefix=/usr
+    --libdir=lib
+    --default-library both
+    -D documentation=false
+    -D dtrace=disabled
+    -D glib_debug=disabled
+    -D man-pages=disabled
+    -D introspection=disabled
+    -D selinux=disabled
+    -D sysprof=disabled
+    -D systemtap=disabled
+    -D tests=false
+  )
+
+  CFLAGS+=" -g3 -ffat-lto-objects"
+  CXXFLAGS+=" -g3 -ffat-lto-objects"
+
+  pyunix-meson "glib-${pkgver}" build "${meson_options[@]}"
+  meson compile -C build
+}
+
+check() {
+  meson test -C build --no-suite flaky --no-suite slow --print-errorlogs
+}
+
+package_glib2() {
+  depends+=(
+    libffi.so
+    libmount.so
+  )
+  provides+=(libg{lib,io,irepository,module,object,thread}-2.0.so)
+  optdepends=(
+    'dconf: GSettings storage backend'
+    'glib2-devel: development tools'
+    'gvfs: most gio functionality'
+  )
+  options+=(staticlibs)
+  install=glib2.install
+
+  meson install -C build --destdir "$pkgdir"
+
+  install -Dt "$pkgdir/usr/share/libalpm/hooks" -m644 *.hook
+  mkdir -p "$pkgdir/usr/lib/gio/modules"
+  touch "$pkgdir/usr/lib/gio/modules/.keep"
+
+  python -m compileall -d /usr/share/glib-2.0/codegen \
+    "$pkgdir/usr/share/glib-2.0/codegen"
+  python -O -m compileall -d /usr/share/glib-2.0/codegen \
+    "$pkgdir/usr/share/glib-2.0/codegen"
+
+  cd "$pkgdir"
+
+  _pick devel usr/bin/gdbus-codegen
+  _pick devel usr/bin/glib-{mkenums,genmarshal}
+  _pick devel usr/bin/gresource
+  _pick devel usr/bin/gtester{,-report}
+
+  _pick devel usr/share/gdb/
+  _pick devel usr/share/glib-2.0/gdb/
+  _pick devel usr/share/glib-2.0/codegen/
+
+  _pick devel usr/share/bash-completion/completions/gresource
+
+  _pick devel usr/share/man/man1/gdbus-codegen.1
+  _pick devel usr/share/man/man1/glib-{mkenums,genmarshal}.1
+  _pick devel usr/share/man/man1/gresource.1
+  _pick devel usr/share/man/man1/gtester{,-report}.1
+}
+
+package_glib2-devel() {
+  pkgdesc+=" - development tools"
+  depends=(
+    glib2
+    glibc
+    libelf
+    python
+    python-packaging
+  )
+
+  if [ -d "$srcdir/devel" ]; then
+    mv "$srcdir/devel"/* "$pkgdir"
+  fi
+}

@@ -1,0 +1,19 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=alsa-topology-conf
+pkgver=1.2.5
+pkgrel=4
+pkgdesc="ALSA topology configuration files"
+arch=(any)
+url="https://alsa-project.org/"
+license=(BSD)
+source=("${pkgname}-${pkgver}.tar.bz2")
+sha512sums=('SKIP')
+
+package() {
+  cd "${srcdir}/alsa-topology-conf-1.2.4.2.g15998"
+  for dir in topology/*; do
+    install -vDm 644 "$dir"/*.conf -t "$pkgdir/usr/share/alsa/topology/$(basename $dir)"
+  done
+  install -vDm 644 LICENSE -t "$pkgdir/usr/share/licenses/$pkgname"
+  install -vDm 644 README.md -t "$pkgdir/usr/share/doc/$pkgname"
+}

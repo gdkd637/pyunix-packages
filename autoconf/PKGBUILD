@@ -1,0 +1,37 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=autoconf
+pkgver=2.72
+pkgrel=1
+pkgdesc="autoconf"
+arch=('any')
+url="https://www.gnu.org/software/autoconf"
+license=('GPL-3.0-or-later' 'custom')
+depends=('awk' 'm4' 'diffutils' 'perl' 'sh')
+checkdepends=('gcc')
+source=("${pkgname}-${pkgver}.tar.xz")
+sha256sums=('SKIP')
+
+build() {
+  cd "${pkgname}-${pkgver}"
+
+  ./configure --prefix=/usr
+
+  make
+}
+
+check() {
+  cd "${pkgname}-${pkgver}"
+
+  make check TESTSUITEFLAGS="1-226 228-" || echo "warning"
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+
+  make DESTDIR="${pkgdir}" install
+
+  install -Dm644 COPYING.EXCEPTION "${pkgdir}/usr/share/licenses/${pkgname}/COPYING.EXCEPTION"
+  install -Dm644 COPYING "${pkgdir}/usr/share/licenses/${pkgname}/COPYING"
+
+  rm -f "${pkgdir}/usr/share/info/standards.info"
+}

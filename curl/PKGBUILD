@@ -1,0 +1,84 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgbase=curl
+pkgname=(curl libcurl-compat)
+pkgver=8.19.0
+pkgrel=1
+pkgdesc='command line tool and library for transferring data with URLs'
+arch=('x86_64')
+url='https://curl.se/'
+license=('MIT')
+depends=(
+  'ca-certificates'
+  'zlib'
+  'zstd'
+  'openssl'
+)
+#makedepends=('patchelf')
+source=("${pkgname}-${pkgver}.tar.gz")
+sha512sums=('SKIP')
+
+build() {
+  local _configure_options=(
+    --prefix='/usr'
+    --mandir='/usr/share/man'
+    --disable-ldap
+    --disable-ldaps
+    --disable-manual
+    --enable-ipv6
+    --enable-threaded-resolver
+    --enable-websockets
+    --with-ca-bundle='/etc/ssl/certs/ca-certificates.crt'
+    --without-gnutls
+    --with-openssl
+    --without-libpsl
+  )
+
+  mkdir build-curl build-curl-compat
+
+  cd "${srcdir}/build-curl"
+  "${srcdir}/curl-${pkgver}"/configure \
+    "${_configure_options[@]}" \
+    --enable-versioned-symbols
+
+  sed -i -e 's/ -shared / -Wl,-O1,--as-needed\0/g' libtool
+  make
+
+  cd "${srcdir}/build-curl-compat"
+  "${srcdir}/curl-${pkgver}"/configure \
+    "${_configure_options[@]}" \
+    --disable-versioned-symbols
+
+  sed -i -e 's/ -shared / -Wl,-O1,--as-needed\0/g' libtool
+  make -C lib
+  patchelf --set-soname 'libcurl-compat.so.4' ./lib/.libs/libcurl.so
+}
+
+package_curl() {
+  provides=('libcurl.so')
+
+  cd build-curl
+  make DESTDIR="${pkgdir}" install
+
+  install -Dt "${pkgdir}/usr/share/licenses/${pkgname}" -m0644 "${srcdir}/curl-${pkgver}/COPYING"
+}
+
+package_libcurl-compat() {
+  pkgdesc='command line tool and library for transferring data with URLs (no versioned symbols)'
+  provides=('libcurl-compat.so')
+
+  cd "${srcdir}/build-curl-compat"
+  make -C lib DESTDIR="${pkgdir}" install
+
+  mv "${pkgdir}"/usr/lib/libcurl{,-compat}.so.4.8.0
+  rm "${pkgdir}"/usr/lib/libcurl.{a,so}*
+
+  for version in 3 4.0.0 4.1.0 4.2.0 4.3.0 4.4.0 4.5.0 4.6.0 4.7.0; do
+    ln -s libcurl-compat.so.4.8.0 "${pkgdir}"/usr/lib/libcurl.so.${version}
+    ln -s libcurl-compat.so.4.8.0 "${pkgdir}"/usr/lib/libcurl-compat.so.${version}
+  done
+
+  install -dm 0755 "${pkgdir}"/usr/share/licenses
+  ln -s curl "${pkgdir}"/usr/share/licenses/libcurl-compat
+}
+
+

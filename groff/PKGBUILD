@@ -1,0 +1,66 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=groff
+pkgver=1.23.0
+pkgrel=1
+pkgdesc="GNU troff text-formatting system"
+arch=('x86_64')
+url="https://www.gnu.org/software/groff/groff.html"
+license=('GPL-3.0-or-later')
+depends=(
+  'glibc'
+  'gcc-libs'
+  'perl'
+)
+makedepends=(
+  'psutils'
+  'perl'
+)
+optdepends=(
+  'netpbm: for use together with man -H command interaction in browsers'
+  'psutils: for use together with man -H command interaction in browsers'
+  'libxaw: for gxditview'
+  'perl-file-homedir: for use with glilypond'
+)
+options=(
+  '!docs'
+  '!emptydirs'
+  '!makeflags'
+)
+source=(
+  "groff-${pkgver}.tar.gz"
+  "site.tmac"
+)
+sha256sums=(
+  'SKIP'
+  'SKIP'
+)
+
+build() {
+  cd "groff-${pkgver}"
+
+  ./configure \
+    --prefix=/usr
+
+  make
+}
+
+check() {
+  cd "groff-${pkgver}"
+  make check || true
+}
+
+package() {
+  cd "groff-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+
+  ln -sf eqn "${pkgdir}/usr/bin/geqn"
+  ln -sf tbl "${pkgdir}/usr/bin/gtbl"
+  ln -sf soelim "${pkgdir}/usr/bin/zsoelim"
+
+  cat "${srcdir}"/site.tmac >> \
+  "${pkgdir}"/usr/share/groff/site-tmac/man.local
+  cat "$srcdir"/site.tmac >> \
+  "${pkgdir}"/usr/share/groff/site-tmac/mdoc.local
+
+  install -vDm644 COPYING "${pkgdir}/usr/share/licenses/${pkgname}/COPYING"
+}

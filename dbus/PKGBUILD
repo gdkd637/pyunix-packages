@@ -1,0 +1,63 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=dbus
+pkgver=1.16.0
+pkgrel=1
+pkgdesc="Freedesktop.org message bus system"
+arch=('x86_64')
+url="https://dbus.freedesktop.org/"
+license=('GPL-2.0-or-later' 'AFL-2.1')
+depends=(
+  audit
+  expat
+  glibc
+)
+makedepends=(
+  glib2
+  meson
+  python
+)
+source=(
+  "${pkgname}-${pkgver}.tar.xz"
+  "dbus.initd"
+)
+sha256sums=('SKIP' 'SKIP')
+
+build() {
+  cd "${pkgname}-${pkgver}"
+
+  local _meson_options=(
+    --buildtype=release
+    --prefix=/usr
+    --libdir=/usr/lib
+    -Druntime_dir=/run
+    -Dsystem_pid_file=/run/dbus/pid
+    -Dsystem_socket=/run/dbus/system_bus_socket
+
+    -Dsystemd=disabled
+
+    -Dsystemd_system_unitdir=/usr/lib/systemd/system
+    -Dsystemd_user_unitdir=/usr/lib/systemd/user
+
+    -Dselinux=disabled
+    -Dapparmor=disabled
+    -Duser_session=true
+  )
+
+  pyunix-meson setup build "${_meson_options[@]}"
+  meson compile -C build
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+  DESTDIR="$pkgdir" meson install -C build
+
+  install -Dm755 "${srcdir}/dbus.initd" "${pkgdir}/etc/init.d/dbus"
+
+  install -dm755 "${pkgdir}/usr/lib/sysusers.d"
+  echo "u messagebus - \"D-Bus Message Bus User\" /run/dbus" > "${pkgdir}/usr/lib/sysusers.d/dbus.conf"
+
+  install -dm755 "${pkgdir}/run/dbus"
+}
+
+rc-update add dbus default
+rc-update add elogind default

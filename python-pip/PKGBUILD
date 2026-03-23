@@ -1,0 +1,28 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=python-pip
+_name=pip
+pkgver=26.0.1
+pkgrel=1
+pkgdesc="The PyPA recommended tool for installing Python packages"
+arch=('any')
+url="https://pip.pypa.io/"
+license=('MIT')
+depends=('python' 'python-packaging' 'python-setuptools' 'python-wheel')
+makedepends=('python-installer')
+source=("pip-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "${_name}-${pkgver}"
+
+  python -c "import setuptools.build_meta as b; b.build_wheel('dist/')"
+}
+
+package() {
+  cd "${_name}-${pkgver}"
+
+  python -m installer --destdir="${pkgdir}" dist/*.whl
+
+  install -dm755 "${pkgdir}/usr/bin"
+}
+

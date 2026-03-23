@@ -1,0 +1,77 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=alsa-utils
+pkgver=1.2.15
+pkgrel=2
+pkgdesc="Advanced Linux Sound Architecture - Utilities"
+arch=(x86_64)
+url="https://www.alsa-project.org"
+license=(GPL-2.0-or-later)
+depends=(
+  glibc
+  gcc-libs
+  pciutils
+  psmisc
+)
+makedepends=(
+  alsa-lib
+#  docbook-xsl
+#  fftw
+#  libsamplerate
+  ncurses
+#  python-docutils
+  udev
+#  xmlto
+)
+optdepends=(
+  'bash: for alsa-info.sh and alsabat-test.sh'
+  'fftw: for alsabat'
+)
+source=(
+  "${pkgname}-${pkgver}.tar.bz2"
+  $pkgname.tmpfiles
+)
+sha512sums=('SKIP'
+            'SKIP')
+
+prepare() {
+  cd $pkgname-$pkgver
+  autoreconf -fiv
+}
+
+build() {
+  local configure_options=(
+    --prefix=/usr
+    --disable-alsaconf
+    --libdir=/usr/lib
+    --sbindir=/usr/bin
+    --with-udev-rules-dir=/usr/lib/udev/rules.d
+    --with-systemdsystemunitdir=no
+  )
+
+  cd $pkgname-$pkgver
+  ./configure "${configure_options[@]}"
+
+  sed -i -e 's/ -shared / -Wl,-O1,--as-needed\0/g' libtool
+  make
+}
+
+check() {
+  make -k check -C $pkgname-$pkgver
+}
+
+package() {
+  depends+=(
+    alsa-lib libasound.so libatopology.so
+    ncurses libformw.so libmenuw.so libncursesw.so libpanelw.so
+    libsamplerate libsamplerate.so
+  )
+
+  make DESTDIR="$pkgdir" install -C $pkgname-$pkgver
+  install -vDm 644 $pkgname-$pkgver/README.md -t "$pkgdir/usr/share/doc/$pkgname/"
+
+  install -vDm 644 $pkgname.tmpfiles "$pkgdir/usr/lib/tmpfiles.d/$pkgname.conf"
+}
+
+____________
+
+wget https://www.alsa-project.org/files/pub/utils/alsa-utils-1.2.15.tar.bz2

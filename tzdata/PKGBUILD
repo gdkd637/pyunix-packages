@@ -1,0 +1,46 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=tzdata
+pkgver=2026a
+pkgrel=1
+pkgdesc="Time zone and daylight saving time data"
+arch=('x86_64')
+url="https://www.iana.org/time-zones"
+license=('custom')
+optdepends=('bash: for tzselect'
+            'glibc: for zdump, zic')
+options=('!emptydirs')
+source=(
+  "tzcode${pkgver}.tar.gz"
+  "tzdata${pkgver}.tar.gz"
+)
+sha256sums=('SKIP' 'SKIP')
+_timezones=('africa' 'antarctica' 'asia' 'australasia'
+           'europe' 'northamerica' 'southamerica'
+           'etcetera' 'backward' 'factory')
+
+prepare() {
+
+  sed -i 's:sbin:bin:g' Makefile
+}
+
+build() {
+
+  make CC=gcc \
+       CFLAGS="$CFLAGS -DALLOW_IDCHECK"
+}
+
+package() {
+
+  install -d -m755 "$pkgdir/usr/share/zoneinfo"
+
+  ./zic -b fat -d "$pkgdir/usr/share/zoneinfo" ${_timezones[@]}
+  ./zic -b fat -d "$pkgdir/usr/share/zoneinfo/posix" ${_timezones[@]}
+  ./zic -b fat -d "$pkgdir/usr/share/zoneinfo/right" -L leapseconds ${_timezones[@]}
+
+  ./zic -b fat -d "$pkgdir/usr/share/zoneinfo" -p America/New_York
+
+  install -m644 iso3166.tab zone1970.tab zone.tab -t "$pkgdir/usr/share/zoneinfo/"
+
+  install -Dm755 zic zdump -t "$pkgdir/usr/bin/"
+  install -Dm755 tzselect -t "$pkgdir/usr/bin/"
+}

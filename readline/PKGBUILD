@@ -1,0 +1,43 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=readline
+pkgver=8.3
+pkgrel=1
+pkgdesc="GNU readline library"
+arch=('x86_64')
+url="https://tiswww.case.edu/php/chet/readline/rltop.html"
+license=('GPL-3.0-or-later')
+depends=('glibc' 'ncurses')
+provides=('libhistory.so' 'libreadline.so')
+backup=('etc/inputrc')
+source=("${pkgname}-${pkgver}.tar.gz"
+        "inputrc")
+sha256sums=('SKIP' 'SKIP')
+
+prepare() {
+  cd "$pkgname-$pkgver"
+
+  sed -i 's|-Wl,-rpath,$(libdir) ||g' support/shobj-conf
+}
+
+build() {
+  cd "$pkgname-$pkgver"
+
+  export CFLAGS="${CFLAGS} -fPIC"
+
+  ./configure \
+    --prefix=/usr \
+    --disable-static \
+    --with-curses
+
+  make SHLIB_LIBS=-lncurses
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+  make DESTDIR="${pkgdir}" install
+
+  install -Dm644 ../inputrc "${pkgdir}/etc/inputrc"
+
+  install -vDm644 COPYING -t "${pkgdir}/usr/share/licenses/${pkgname}/"
+}
+

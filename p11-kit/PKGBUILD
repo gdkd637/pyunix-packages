@@ -1,0 +1,50 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=p11-kit
+pkgver=0.25.5
+pkgrel=1
+pkgdesc="Library to load and enumerate PKCS#11 modules (Universal)"
+arch=('x86_64')
+url="https://p11-glue.github.io/p11-glue/p11-kit.html"
+license=('BSD-3-Clause')
+depends=(
+  coreutils
+  glibc
+  libffi
+)
+makedepends=(
+  bash-completion
+  libffi
+  meson
+)
+checkdepends=(
+  gnutls
+)
+source=("${pkgname}-${pkgver}.tar.xz")
+sha256sums=('SKIP')
+
+build() {
+  cd "${pkgname}-${pkgver}"
+
+  local _meson_options=(
+    --prefix=/usr
+    --libdir=/usr/lib
+    --sysconfdir=/etc
+    -Dtrust_paths=/etc/ca-certificates/trust-source:/usr/share/ca-certificates/trust-source
+    -Dgtk_doc=false
+  )
+
+  meson setup build "${_meson_options[@]}"
+  meson compile -C build
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+  DESTDIR="$pkgdir" meson install -C build
+
+  ln -s /usr/bin/p11-kit "$pkgdir/usr/bin/p11-kit-proxy"
+  install -Dm644 COPYING "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
+
+_________________
+
+wget https://github.com/p11-glue/p11-kit/releases/download/0.25.5/p11-kit-0.25.5.tar.xz

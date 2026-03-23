@@ -1,0 +1,11 @@
+NAME="PyuNiX Linux"
+PRETTY_NAME="PyuNiX Linux"
+ID=pyunix
+BUILD_ID=rolling
+ANSI_COLOR="38;2;191;0;255"
+HOME_URL="https://pyunix.ru"
+DOCUMENTATION_URL=""
+SUPPORT_URL=""
+BUG_REPORT_URL=""
+PRIVACY_POLICY_URL=""
+LOGO=

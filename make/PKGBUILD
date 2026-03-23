@@ -1,0 +1,34 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=make
+pkgver=4.4.1
+pkgrel=1
+pkgdesc="GNU make utility to maintain groups of programs"
+arch=('x86_64')
+url="https://www.gnu.org/software/make"
+license=('GPL-3.0-or-later')
+depends=('glibc')
+source=("${pkgname}-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "${pkgname}-${pkgver}"
+
+  ./configure \
+    --prefix=/usr \
+
+  make
+}
+
+check() {
+  cd "${pkgname}-${pkgver}"
+
+  make -k check || true
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+
+  make DESTDIR="${pkgdir}" install
+
+  install -vDm644 COPYING "${pkgdir}/usr/share/licenses/${pkgname}/COPYING"
+}

@@ -1,0 +1,32 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=xxhash
+pkgver=0.8.3
+pkgrel=1
+pkgdesc='Extremely fast non-cryptographic hash algorithm'
+arch=(x86_64)
+url=https://cyan4973.github.io/xxHash/
+license=(
+  GPL2
+  BSD
+)
+depends=(glibc)
+#makedepends=(git)
+provides=(libxxhash.so)
+source=("${pkgname}-${pkgver}.tar.gz")
+b2sums=('SKIP')
+
+build() {
+
+  cd "${srcdir}/"[xX][xX][hH]ash-${pkgver}
+
+  make PREFIX=/usr DISPATCH=1
+}
+
+package() {
+  cd "${srcdir}/"[xX][xX][hH]ash-${pkgver}
+
+  make PREFIX=/usr DISPATCH=1 DESTDIR="${pkgdir}" install
+
+
+  install -Dm 644 LICENSE -t "${pkgdir}/usr/share/licenses/${pkgname}"
+}

@@ -1,0 +1,48 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=rhash
+_pkgname=RHash
+pkgver=1.4.6
+pkgrel=1
+pkgdesc='Utility for verifying hash sums of files'
+arch=('x86_64')
+url='https://github.com/rhash/RHash'
+license=('0BSD')
+depends=('glibc')
+provides=('librhash.so')
+backup=('etc/rhashrc')
+source=("${pkgname}-${pkgver}.tar.gz")
+sha512sums=('SKIP')
+
+prepare() {
+  cd "$_pkgname-$pkgver"
+  ./configure \
+    --prefix=/usr \
+    --sysconfdir=/etc \
+    --extra-cflags="$CFLAGS" \
+    --extra-ldflags="$LDFLAGS"
+}
+
+build() {
+  cd "$_pkgname-$pkgver"
+  make
+}
+
+check() {
+  cd "$_pkgname-$pkgver"
+  make test test-lib
+}
+
+package() {
+  cd "$_pkgname-$pkgver"
+  make DESTDIR="$pkgdir" install
+  install -vDm644 -t "$pkgdir/usr/share/licenses/$pkgname" COPYING
+
+  make -C librhash DESTDIR="$pkgdir" \
+    install-lib-headers \
+    install-lib-shared \
+    install-so-link
+}
+
+Чистка прав: Если ты строишь систему методом LFS (вручную), перед созданием финального образа тебе нужно будет пройтись по всем бинарникам: chown -R root:root /bin /usr/bin и chmod -R 755 /bin /usr/bin.
+
+Проверка shadow и audit: Судя по списку, пакеты shadow (groupadd, useradd) и audit тоже установились «криво». Их нужно будет пересобрать или поправить им права вручную, иначе пользователи не смогут менять пароли или заходить в систему.

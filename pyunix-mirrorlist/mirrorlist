@@ -1,0 +1,9 @@
+##
+## PyuNiX Linux repository mirrorlist
+##
+
+# PyuNiX mirrors
+
+# Default mirrors
+
+Server = https://repo.pyunix.ru/pyunix/

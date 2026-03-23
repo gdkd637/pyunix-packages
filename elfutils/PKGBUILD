@@ -1,0 +1,57 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgbase=elfutils
+pkgname=('libelf' 'elfutils')
+pkgver=0.194
+pkgrel=1
+arch=('x86_64')
+url="https://sourceware.org/elfutils/"
+license=('GPL-3.0-or-later' 'GPL-2.0-or-later' 'LGPL-3.0-or-later')
+makedepends=('bzip2' 'libarchive' 'xz' 'zlib' 'zstd' 'sqlite')
+options=('staticlibs' '!debug')
+source=("elfutils-${pkgver}.tar.bz2")
+sha256sums=('SKIP')
+
+build() {
+  cd "${pkgbase}-${pkgver}"
+
+  export CFLAGS+=" -Wno-error=discarded-qualifiers -Wno-error=incompatible-pointer-types"
+
+  ./configure \
+    --prefix=/usr \
+    --sysconfdir=/etc \
+    --program-prefix="eu-" \
+    --enable-deterministic-archives \
+    --enable-maintainer-mode \
+    --disable-werror
+
+  make
+}
+
+package_libelf() {
+  pkgdesc="A library for handling ELF files (libelf only)"
+  depends=('zlib' 'zstd' 'glibc')
+  provides=("libelf=${pkgver}")
+  conflicts=('libelf')
+
+  cd "${pkgbase}-${pkgver}"
+
+  make -C libelf DESTDIR="${pkgdir}" install
+
+  install -vDm644 libelf/libelf.h -t "${pkgdir}/usr/include/"
+  install -vDm644 libelf/gelf.h -t "${pkgdir}/usr/include/"
+  install -vDm644 libelf/nlist.h -t "${pkgdir}/usr/include/"
+  install -vDm644 config/libelf.pc -t "${pkgdir}/usr/lib/pkgconfig/"
+}
+
+package_elfutils() {
+  pkgdesc="Handle ELF object files and DWARF debugging information (Utilities and Tools)"
+  depends=('zlib' 'zstd' 'xz' 'glibc' 'gcc-libs' 'sqlite' 'sqlite' 'libelf' 'json-c' 'curl')
+
+  cd "${pkgbase}-${pkgver}"
+
+  make DESTDIR="${pkgdir}" install
+
+  rm -f "${pkgdir}"/usr/lib/libelf*
+  rm -f "${pkgdir}"/usr/lib/pkgconfig/libelf.pc
+  rm -f "${pkgdir}"/usr/include/{libelf.h,elf.h,gelf.h,nlist.h}
+}

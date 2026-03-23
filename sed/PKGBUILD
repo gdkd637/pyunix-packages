@@ -1,0 +1,41 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=sed
+pkgver=4.9
+pkgrel=1
+pkgdesc="GNU stream editor"
+arch=('x86_64')
+url="https://www.gnu.org/software/sed/"
+license=('GPL-3.0-or-later')
+depends=('glibc' 'acl')
+makedepends=('gettext')
+source=("${pkgname}-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "${srcdir}/${pkgname}-${pkgver}"
+
+  ./configure \
+    --prefix=/usr \
+    --enable-acl
+
+  make
+}
+
+check() {
+  cd "${srcdir}/${pkgname}-${pkgver}"
+
+  make check || warning "tests failed"
+}
+
+package() {
+  cd "${srcdir}/${pkgname}-${pkgver}"
+
+  make DESTDIR="${pkgdir}" install
+
+  install -Dm644 COPYING \
+    "${pkgdir}/usr/share/licenses/${pkgname}/COPYING"
+
+  install -Dm644 doc/sed.info \
+  "${pkgdir}/usr/share/info/sed.info"
+}
+

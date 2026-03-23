@@ -1,0 +1,95 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgbase=gcc
+pkgname=('gcc-libs' 'gcc')
+pkgver=15.2.0
+pkgrel=1
+pkgdesc='The GNU Compiler Collection'
+arch=('x86_64')
+url='https://gcc.gnu.org'
+license=('GPL-3.0-or-later' 'LGPL-3.0-or-later')
+makedepends=('binutils' 'isl' 'mpc')
+#checkdepends=('dejagnu' 'expect' 'inetutils' 'python-pytest' 'tcl')
+options=('!distcc' '!ccache' 'staticlibs')
+source=("gcc-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+_libdir="usr/lib/gcc/$CHOST/${pkgver%%+*}"
+
+prepare() {
+  cd "gcc-${pkgver}"
+  sed -i 's@\./fixinc\.sh@-c true@' gcc/Makefile.in
+  mkdir -p "$srcdir/gcc-build"
+}
+
+build() {
+  cd "$srcdir/gcc-build"
+
+  "$srcdir/gcc-${pkgver}/configure" \
+    --prefix=/usr \
+    --libdir=/usr/lib \
+    --mandir=/usr/share/man \
+    --libexecdir=/usr/lib \
+    --infodir=/usr/share/info \
+    --enable-languages=c,c++,fortran,lto,objc,obj-c++,jit \
+    --enable-shared \
+    --enable-threads=posix \
+    --enable-__cxa_atexit \
+    --enable-clocale=gnu \
+    --enable-linker-build-id \
+    --enable-default-pie \
+    --enable-default-ssp \
+    --enable-cet \
+    --enable-lto \
+    --enable-plugin \
+    --enable-checking=release \
+    --enable-host-shared \
+    --enable-libstdcxx-backtrace \
+    --disable-libstdcxx-pch \
+    --disable-multilib \
+    --disable-werror \
+    --with-system-zlib \
+    --with-system-zstd
+
+  make -j"$(nproc)"
+}
+
+package_gcc-libs() {
+  pkgdesc='Runtime libraries shipped by GCC'
+  depends=('glibc')
+  provides=(
+    'libasan.so'
+    'libatomic.so'
+    'libgfortran.so'
+    'libgomp.so'
+    'libitm.so'
+    'liblsan.so'
+    'libquadmath.so'
+    'libstdc++.so'
+    'libtsan.so'
+    'libubsan.so'
+    'libgccjit.so'
+    'libobjc.so'
+  )
+
+  cd "$srcdir/gcc-build"
+  make DESTDIR="$pkgdir" install
+
+  find "$pkgdir/usr/lib" -name '*.a' -delete
+}
+
+package_gcc() {
+  pkgdesc='The GNU Compiler Collection'
+  depends=('gcc-libs' 'binutils' 'glibc')
+
+  cd "$srcdir/gcc-build"
+  make DESTDIR="$pkgdir" install
+
+  rm -f "$pkgdir"/usr/lib/lib{gcc_s,stdc++,gomp,atomic,itm,quadmath,asan,lsan,tsan,ubsan,objc,gfortran}.so*
+
+  install -dm755 "$pkgdir/usr/lib/bfd-plugins"
+  ln -sf /$_libdir/liblto_plugin.so "$pkgdir/usr/lib/bfd-plugins/"
+
+  ln -sf gcc "$pkgdir/usr/bin/cc"
+  ln -sf g++ "$pkgdir/usr/bin/c++"
+  ln -sf gfortran "$pkgdir/usr/bin/f95"
+}

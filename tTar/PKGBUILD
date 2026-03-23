@@ -1,0 +1,39 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=tar
+pkgver=1.35
+pkgrel=1
+pkgdesc="Utility used to store, backup, and transport files"
+arch=('x86_64')
+url="https://www.gnu.org/software/tar/"
+license=('GPL-3.0-or-later')
+depends=('glibc' 'acl')
+checkdepends=('attr')
+options=('!emptydirs')
+source=("${pkgname}-${pkgver}.tar.xz")
+sha256sums=('SKIP')
+
+build() {
+  cd "${pkgname}-${pkgver}"
+
+  ./configure \
+    --prefix=/usr \
+    --sbindir=/usr/bin \
+    --libexecdir=/usr/lib/tar \
+    --enable-backup-scripts
+
+  make
+}
+
+check() {
+  cd "${pkgname}-${pkgver}"
+
+  make check
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+
+  make DESTDIR="${pkgdir}" install
+
+  install -vDm644 COPYING "${pkgdir}/usr/share/licenses/${pkgname}/COPYING"
+}

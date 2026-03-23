@@ -1,0 +1,23 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=alsa-utils-openrc
+pkgver=20260320
+pkgrel=1
+pkgdesc="OpenRC alsa-utils init script"
+arch=('any')
+url="https://gitea.artixlinux.org/artixlinux/packages-openrc"
+license=('GPL2')
+groups=('openrc-world')
+provides=('init-alsa-utils')
+depends=('openrc' 'alsa-utils')
+conflicts=('init-alsa-utils')
+backup=('etc/conf.d/alsasound')
+source=("alsasound.confd"
+        "alsasound.initd")
+sha256sums=('SKIP'
+            'SKIP')
+
+package() {
+    install -Dm755 "${srcdir}"/alsasound.initd "${pkgdir}"/etc/init.d/alsasound
+    install -Dm644 "${srcdir}"/alsasound.confd "${pkgdir}"/etc/conf.d/alsasound
+}
+

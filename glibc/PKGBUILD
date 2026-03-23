@@ -1,0 +1,82 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=glibc
+pkgver=2.43
+pkgrel=1
+pkgdesc="GNU C Library (Clean Build)"
+arch=('x86_64')
+url="https://www.gnu.org/software/libc"
+license=('GPL' 'LGPL')
+depends=('linux-api-headers' 'tzdata')
+makedepends=('gd' 'git' 'python')
+install=glibc.install
+options=(staticlibs !lto !debug)
+source=(
+  "glibc-${pkgver}.tar.gz"
+  "locale-gen"
+  "locale.gen.txt"
+  "sdt.h"
+  "sdt-config.h"
+)
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+prepare() {
+  mkdir -p glibc-build
+}
+
+build() {
+  cd glibc-build
+
+  CFLAGS=${CFLAGS/-Wp,-D_FORTIFY_SOURCE=3/}
+
+  echo "slibdir=/usr/lib" >> configparms
+  echo "rtlddir=/usr/lib" >> configparms
+  echo "sbindir=/usr/bin" >> configparms
+  echo "rootsbindir=/usr/bin" >> configparms
+
+  ../glibc-${pkgver}/configure \
+      --prefix=/usr \
+      --libdir=/usr/lib \
+      --libexecdir=/usr/lib \
+      --with-headers=/usr/include \
+      --enable-kernel=6.19 \
+      --enable-stack-protector=strong \
+      --enable-bind-now \
+      --disable-profile \
+      --enable-cet \
+      --disable-werror \
+      --enable-fortify-source \
+      --disable-nscd
+
+  make -j$(nproc)
+}
+
+package() {
+  cd glibc-build
+
+  make DESTDIR="$pkgdir" install
+
+  install -Dm644 "$srcdir/sdt.h" "$pkgdir/usr/include/sys/sdt.h"
+  install -Dm644 "$srcdir/sdt-config.h" "$pkgdir/usr/include/sys/sdt-config.h"
+
+  install -Dm755 "$srcdir/locale-gen" "$pkgdir/usr/bin/locale-gen"
+  install -Dm644 "$srcdir/locale.gen.txt" "$pkgdir/etc/locale.gen"
+
+  install -Dm644 "$srcdir/glibc-${pkgver}/posix/gai.conf" "$pkgdir/etc/gai.conf"
+
+  install -Dm644 \
+    "$srcdir/glibc-${pkgver}/localedata/SUPPORTED" \
+    "$pkgdir/usr/share/i18n/SUPPORTED"
+
+  install -dm755 "$pkgdir/usr/share/i18n"
+
+  mkdir -p "$pkgdir/lib64"
+  ln -sf /usr/lib/ld-linux-x86-64.so.2 "$pkgdir/lib64/ld-linux-x86-64.so.2"
+
+  rm -f "$pkgdir/etc/ld.so.cache"
+
+  rm -f "$pkgdir"/usr/bin/{tzselect,zdump,zic}
+
+  rm -rf "$pkgdir/usr/share/info"
+
+  install -dm755 "${pkgdir}"/usr/lib/locale
+}

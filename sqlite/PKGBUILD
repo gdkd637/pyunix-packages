@@ -1,0 +1,80 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgbase=sqlite
+pkgname=('sqlite' 'sqlite-extra')
+pkgver=3.52.0
+pkgrel=1
+pkgdesc="SQLite database engine (PyuNiX Core)"
+arch=('x86_64')
+url="https://www.sqlite.org/"
+license=('LicenseRef-Sqlite')
+depends=('glibc' 'readline' 'zlib')
+makedepends=('tcl')
+_srcver=$(echo "$pkgver" | awk -F. '{ printf "%d%02d%02d00", $1, $2, $3 }')
+source=(
+  "sqlite-src-${_srcver}.zip"
+  "sqlite-doc-${_srcver}.zip"
+)
+sha256sums=('SKIP' 'SKIP')
+
+build() {
+  cd "sqlite-src-${_srcver}"
+
+  export CFLAGS="${CFLAGS/_FORTIFY_SOURCE=3/_FORTIFY_SOURCE=2}"
+  export CXXFLAGS="${CXXFLAGS/_FORTIFY_SOURCE=3/_FORTIFY_SOURCE=2}"
+
+  export CPPFLAGS="$CPPFLAGS \
+    -DSQLITE_ENABLE_COLUMN_METADATA=1 \
+    -DSQLITE_ENABLE_UNLOCK_NOTIFY \
+    -DSQLITE_ENABLE_DBSTAT_VTAB=1 \
+    -DSQLITE_ENABLE_FTS3_PARENTHESIS \
+    -DSQLITE_SECURE_DELETE \
+    -DSQLITE_ENABLE_STMTVTAB \
+    -DSQLITE_ENABLE_STAT4 \
+    -DSQLITE_MAX_VARIABLE_NUMBER=250000 \
+    -DSQLITE_MAX_EXPR_DEPTH=10000 \
+    -DSQLITE_ENABLE_MATH_FUNCTIONS"
+
+  ./configure \
+    --prefix=/usr \
+    --disable-static \
+    --enable-fts3 \
+    --enable-fts4 \
+    --enable-fts5 \
+    --enable-rtree
+
+  make
+
+  make sqlite3_analyzer lemon
+}
+
+package_sqlite() {
+  pkgdesc="SQLite database engine (runtime)"
+  depends=('glibc' 'readline' 'zlib')
+  provides=("sqlite3=$pkgver" 'libsqlite3.so')
+  replaces=("sqlite3")
+
+  cd "sqlite-src-${_srcver}"
+
+  make DESTDIR="${pkgdir}" install
+}
+
+package_sqlite-extra() {
+  pkgdesc="SQLite extra tools (analyzer, lemon, docs)"
+  depends=('sqlite' 'tcl' 'glibc')
+
+  cd "sqlite-src-${_srcver}"
+
+  install -Dm755 sqlite3_analyzer \
+    "${pkgdir}/usr/bin/sqlite3_analyzer"
+
+  install -Dm755 lemon \
+    "${pkgdir}/usr/bin/lemon"
+
+  install -Dm644 lempar.c \
+    "${pkgdir}/usr/share/lemon/lempar.c"
+
+  cd "${srcdir}/sqlite-doc-${_srcver}"
+
+  mkdir -p "${pkgdir}/usr/share/doc/sqlite"
+  cp -r * "${pkgdir}/usr/share/doc/sqlite/"
+}

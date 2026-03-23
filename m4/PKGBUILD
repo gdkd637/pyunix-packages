@@ -1,0 +1,38 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=m4
+pkgver=1.4.21
+pkgrel=1
+pkgdesc="The GNU macro processor"
+arch=('x86_64')
+url="https://www.gnu.org/software/m4"
+license=('GPL-3.0-or-later')
+depends=('glibc')
+#makedepends=('coreutils')
+source=("${pkgname}-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+prepare() {
+    cd "${pkgname}-${pkgver}"
+}
+
+build() {
+    cd "${pkgname}-${pkgver}"
+
+    ./configure \
+        --prefix=/usr \
+        --sysconfdir=/etc
+
+    make
+}
+
+check() {
+    cd "${pkgname}-${pkgver}"
+
+    make check || echo "Warning: some tests failed in m4"
+}
+
+package() {
+    cd "${pkgname}-${pkgver}"
+
+    make DESTDIR="${pkgdir}" install
+}

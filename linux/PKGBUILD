@@ -1,0 +1,68 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgbase=linux
+pkgname=("$pkgbase")
+pkgver=6.19.3
+pkgrel=1
+pkgdesc="Custom Linux Kernel for PyuNiX (Gentoo-based config)"
+arch=('x86_64')
+url="https://www.kernel.org/"
+license=('GPL-2.0-only')
+makedepends=(
+  bc
+  cpio
+  gettext
+  libelf
+  python
+  tar
+  xz
+)
+options=(
+  !debug
+  strip
+)
+_srcname=linux-$pkgver
+source=(
+  "${_srcname}.tar.xz"
+  "config-kernel"
+)
+
+sha256sums=('SKIP' 'SKIP')
+
+prepare() {
+  cd "$_srcname"
+
+  echo "Setting version..."
+  echo "-$pkgrel" > localversion.10-pkgrel
+
+  echo "Applying kernel config ($srcdir/config-kernel)..."
+  cp "$srcdir/config-kernel" .config
+
+  make olddefconfig
+}
+
+build() {
+  cd "$_srcname"
+
+  make all
+}
+
+package() {
+  cd "$_srcname"
+
+  local kernver=$(make -s kernelrelease)
+  local modulesdir="$pkgdir/usr/lib/modules/$kernver"
+
+  echo "Installing boot image to $modulesdir..."
+
+  install -Dm644 "$(make -s image_name)" "$modulesdir/vmlinuz"
+  install -Dm644 System.map "$modulesdir/System.map"
+  install -Dm644 .config "$modulesdir/config"
+
+  echo "$pkgbase" | install -Dm644 /dev/stdin "$modulesdir/pkgbase"
+
+  echo "Installing modules..."
+  make INSTALL_MOD_PATH="$pkgdir/usr" INSTALL_MOD_STRIP=1 \
+       DEPMOD=/doesnt/exist modules_install
+
+  rm -f "$modulesdir"/{build,source}
+}

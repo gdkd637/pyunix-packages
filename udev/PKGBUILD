@@ -1,0 +1,110 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+_pkgbase=systemd
+pkgname=udev-openrc
+pkgver=260
+pkgrel=1
+pkgdesc="Standalone udev (extracted from systemd) for OpenRC systems"
+arch=('x86_64')
+url="https://github.com/systemd/systemd"
+license=('GPL-2.0-or-later' 'LGPL-2.1-or-later')
+depends=(
+    'gcc-libs'
+    'glibc'
+)
+makedepends=(
+    'acl'
+    'gperf'
+    'hwdata'
+#    'kbd'
+    'kmod'
+    'libxcrypt'
+    'util-linux'
+#    'git'
+    'intltool'
+    'meson'
+    'python-jinja'
+    'rsync'
+    'bash-completion'
+)
+provides=('udev' 'libudev')
+conflicts=('udev' 'systemd')
+source=(
+  "v${pkgver}.tar.gz"
+  'pyunix.conf'
+  'loader.conf'
+)
+
+sha256sums=('SKIP' 'SKIP' 'SKIP')
+build() {
+  cd "systemd-${pkgver}"
+
+  local _meson_options=(
+    --buildtype=release
+    --prefix=/usr
+    --libdir=/usr/lib
+    -Dstandalone-binaries=true
+    -Dlink-udev-shared=false
+    -Dhwdb=true
+    -Dkmod=enabled
+    -Dblkid=enabled
+    -Dlogind=false
+    -Dnetworkd=false
+    -Ddbus=disabled
+    -Dpam=disabled
+    -Dsysusers=false
+    -Dpwquality=disabled
+    -Dpcre2=disabled
+    -Daudit=disabled
+    -Dapparmor=disabled
+    -Dxenctrl=disabled
+    -Dbpf-framework=disabled
+    -Dtmpfiles=false
+    -Dman=disabled
+    -Dhtml=disabled
+    -Dtests=false
+    -Dgnutls=disabled
+    -Dopenssl=disabled
+    -Dseccomp=disabled
+    -Dselinux=disabled
+    -Dinstall-sysconfdir=true
+    -Duserdb=false
+    -Dhomed=false
+    -Dfirstboot=false
+    -Drandomseed=false
+    -Dbacklight=false
+    -Dpasswdqc=disabled
+    -Drfkill=false
+    -Dtimesyncd=false
+    -Dvconsole=false
+  )
+
+  meson build "${_meson_options[@]}"
+
+  meson compile -C build
+}
+
+package() {
+  cd "systemd-${pkgver}"
+
+  DESTDIR="$pkgdir" meson install -C build --no-rebuild \
+    --tags udev,udev-devel,libudev,libudev-devel,hwdb
+
+  install -dm755 "$pkgdir/usr/include"
+  install -m644 src/libudev/libudev.h "$pkgdir/usr/include/libudev.h"
+
+  install -dm755 "$pkgdir/usr/lib/pkgconfig"
+  install -m644 build/src/libudev/libudev.pc "$pkgdir/usr/lib/pkgconfig/libudev.pc"
+
+  install -dm755 "$pkgdir/usr/bin"
+  ln -sf /usr/lib/systemd/systemd-udevd "$pkgdir/usr/bin/udevd"
+
+  install -D -m0644 "$srcdir/pyunix.conf" "$pkgdir"/usr/share/egummiboot/bootctl/pyunix.conf
+  install -D -m0644 "$srcdir/loader.conf" "$pkgdir"/usr/share/egummiboot/bootctl/loader.conf
+}
+
+
+
+
+
+
+

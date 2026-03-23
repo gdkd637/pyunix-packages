@@ -1,0 +1,57 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=coreutils
+pkgver=9.10
+pkgrel=1
+pkgdesc="Основные утилиты GNU для работы с файлами, текстом и оболочкой (PyuNiX Core)"
+arch=('x86_64')
+url="https://www.gnu.org/software/coreutils/"
+license=('GPL-3.0-or-later')
+depends=(
+  audit
+  expat
+  glibc
+  libcap-ng
+  libelogind
+)
+makedepends=(
+  docbook-xsl
+  doxygen
+  git
+  glib2
+  mallard-ducktype
+  meson
+  python
+  qt5-tools
+  elogind
+  xmlto
+  yelp-tools
+)
+source=("${pkgname}-${pkgver}.tar.xz")
+sha256sums=('SKIP')
+
+build() {
+  cd "${pkgname}-${pkgver}"
+
+  ./configure \
+    --prefix=/usr \
+    --libexecdir=/usr/lib \
+    --sysconfdir=/etc \
+    --with-openssl \
+    --enable-no-install-program=hostname,kill,uptime
+
+  make
+}
+
+check() {
+  cd "${pkgname}-${pkgver}"
+
+  make check
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+
+  make DESTDIR="${pkgdir}" install
+
+  install -vDm644 COPYING "${pkgdir}/usr/share/licenses/${pkgname}/COPYING"
+}

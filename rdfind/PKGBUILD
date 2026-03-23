@@ -1,0 +1,40 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=rdfind
+pkgver=1.8.0
+pkgrel=1
+pkgdesc='Redundant data find - a program that finds duplicate files'
+arch=('x86_64')
+url='https://rdfind.pauldreik.se'
+license=('GPL-2.0-only')
+depends=(
+  glibc
+  gcc-libs
+  nettle
+  xxhash)
+makedepends=('git')
+source=("${pkgname}-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "${pkgname}-${pkgver}"
+  ./configure --prefix=/usr
+  make
+}
+
+check() {
+  cd "${pkgname}-${pkgver}"
+  make check
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="${pkgdir}/" install
+
+  install -dm755 "${pkgdir}/usr/share/doc/${pkgname}"
+  install -m644 AUTHORS ChangeLog README TODO \
+          "${pkgdir}/usr/share/doc/${pkgname}"
+}
+
+_______________
+
+wget https://rdfind.pauldreik.se/rdfind-1.8.0.tar.gz

@@ -1,0 +1,55 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=netifrc
+pkgver=0.7.12
+pkgrel=2
+pkgdesc="Gentoo Network Interface Management Scripts"
+arch=('x86_64')
+url="https://github.com/gentoo/netifrc"
+license=('BSD2')
+depends=('glibc' 'udev-openrc' 'sh')
+makedepends=('meson')
+backup=('etc/conf.d/net')
+source=("${pkgname}-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+_args=(
+    SYSCONFDIR=/etc
+    PREFIX=/usr
+    LIBDIR=/usr/lib
+    SBINDIR=/usr/bin
+    LIBEXECDIR=/usr/lib/"${pkgname}"
+)
+prepare() {
+    cd "${srcdir}/${pkgname}-${pkgver}"
+
+    sed -e "s|genfun_prefix=|genfun_prefix=/usr|" \
+        -e "s|lib/gentoo|lib/pyunix|g" -i sh/functions.sh
+
+    sed -e "s|/usr/libexec/|/usr/lib/|g" -i net/iwd.sh
+
+    find . -type f -exec sed -i 's|lib/gentoo|lib/pyunix|g' {} +
+}
+
+build(){
+    cd "${srcdir}/${pkgname}-${pkgver}"
+
+    make "${_args[@]}"
+}
+
+package() {
+    cd "${srcdir}/${pkgname}-${pkgver}"
+
+    make DESTDIR="${pkgdir}" "${_args[@]}" install
+
+    install -Dm 644 doc/net.example.Linux.in "${pkgdir}"/etc/conf.d/net
+
+    install -d "${pkgdir}"/etc/runlevels/boot
+    ln -svf /etc/init.d/net.lo "${pkgdir}"/etc/runlevels/boot/net.lo
+
+    install -Dm 644 LICENSE "${pkgdir}"/usr/share/licenses/${pkgname}/LICENSE
+}
+________________________________________________
+
+wget https://github.com/gentoo/netifrc/archive/refs/tags/0.7.12.tar.gz -O netifrc-0.7.12.tar.gz
+
+

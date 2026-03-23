@@ -1,0 +1,39 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=meson
+pkgver=1.10.1
+pkgrel=1
+pkgdesc="High productivity build system"
+arch=('any')
+url="https://mesonbuild.com/"
+license=('Apache-2.0')
+depends=('python' 'ninja' 'bash')
+makedepends=('python-setuptools' 'python-wheel' 'python-installer')
+checkdepends=('cython' 'python-pip')
+provides=('meson')
+source=("${pkgname}-${pkgver}.tar.gz"
+  "pyunix-meson")
+sha256sums=('SKIP' 'SKIP' 'SKIP')
+
+build() {
+  cd "${pkgname}-${pkgver}"
+
+  python -c "import setuptools.build_meta as b; b.build_wheel('dist/')"
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+
+  python -m installer --destdir="${pkgdir}" dist/*.whl
+
+  install -vDm644 data/shell-completions/bash/meson -t "${pkgdir}/usr/share/bash-completion/completions/"
+  install -vDm644 data/shell-completions/zsh/_meson -t "${pkgdir}/usr/share/zsh/site-functions/"
+
+  install -d "$pkgdir/usr/share/vim/vimfiles"
+  cp -rt "$pkgdir/usr/share/vim/vimfiles" data/syntax-highlighting/vim/*/
+
+  install -vDm755 "${srcdir}/pyunix-meson" "${pkgdir}/usr/bin/pyunix-meson"
+  ln -sf pyunix-meson "${pkgdir}/usr/bin/pyn-meson"
+
+  install -Dm644 ../native-clang "$pkgdir/usr/share/meson/native/clang"
+}
+

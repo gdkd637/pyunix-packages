@@ -1,0 +1,36 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=patch
+pkgver=2.8
+pkgrel=1
+pkgdesc="A utility to apply patch files to original sources"
+arch=('x86_64')
+url="https://www.gnu.org/software/patch/"
+license=('GPL-3.0-or-later')
+depends=('glibc' 'attr')
+#makedepends=('git' 'python')
+optdepends=('ed: for patch -e functionality')
+source=("${pkgname}-${pkgver}.tar.xz")
+sha256sums=('SKIP')
+
+build() {
+  cd "${pkgname}-${pkgver}"
+
+  ./configure \
+    --prefix=/usr
+
+  make
+}
+
+check() {
+  cd "${pkgname}-${pkgver}"
+
+  make check
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+
+  make DESTDIR="${pkgdir}" install
+
+  install -vDm644 COPYING "${pkgdir}/usr/share/licenses/${pkgname}/COPYING"
+}

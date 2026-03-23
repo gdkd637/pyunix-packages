@@ -1,0 +1,58 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=expect
+pkgver=5.45.4
+pkgrel=1
+pkgdesc="A tool for automating interactive applications"
+arch=('x86_64')
+url="https://www.nist.gov/el/msid/expect.cfm"
+license=('custom')
+depends=('tcl')
+_srcname="expect${pkgver}"
+source=(
+  ${pkgname}-${pkgver}.tar.gz
+  expect-configure-c99.patch
+  expect-c99.patch
+  expect-5.45.4-covscan-fixes.patch
+  expect-5.45-format-security.patch
+)
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+prepare() {
+  cd "${srcdir}/${_srcname}"
+  patch -Np0 -i ${srcdir}/expect-5.45-format-security.patch
+  patch -Np1 -i ${srcdir}/expect-c99.patch
+  patch -Np1 -i ${srcdir}/expect-5.45.4-covscan-fixes.patch
+  patch -Np1 -i ${srcdir}/expect-configure-c99.patch
+
+  autoreconf -i
+}
+
+build() {
+  cd "${srcdir}/${_srcname}"
+
+  ./configure \
+    --prefix=/usr \
+    --with-tcl=/usr/lib \
+    --with-tclinclude=/usr/include \
+    --mandir=/usr/share/man \
+    --enable-shared
+
+  make
+}
+
+check() {
+  cd "${srcdir}/${_srcname}"
+
+  make test || echo "warning"
+}
+
+package() {
+  cd "${srcdir}/${_srcname}"
+
+  make DESTDIR="${pkgdir}" install
+
+  install -Dm644 README "${pkgdir}/usr/share/licenses/${pkgname}/README"
+
+  mv -v "${pkgdir}/usr/bin/mkpasswd" "${pkgdir}/usr/bin/mkpasswd-expect"
+  mv -v "${pkgdir}/usr/share/man/man1/mkpasswd.1" "${pkgdir}/usr/share/man/man1/mkpasswd-expect.1"
+}

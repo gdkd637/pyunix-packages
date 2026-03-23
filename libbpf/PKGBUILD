@@ -1,0 +1,39 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=libbpf
+pkgver=1.6.2
+pkgrel=1
+pkgdesc='Library for loading eBPF programs and reading and manipulating eBPF objects from user-space'
+url='https://github.com/libbpf/libbpf'
+arch=(x86_64)
+license=('LGPL-2.1-only OR BSD-2-Clause')
+depends=(
+  glibc
+  libelf
+  linux-api-headers
+  zlib
+)
+makedepends=(
+  git
+)
+provides=(libbpf.so)
+source=("${pkgname}-${pkgver}.tar.gz")
+sha512sums=('SKIP')
+b2sums=('SKIP')
+
+build() {
+  cd ${pkgname}-${pkgver}
+  make -C src
+}
+
+package() {
+  cd ${pkgname}-${pkgver}
+  make -C src DESTDIR="${pkgdir}" LIBSUBDIR=lib install
+  install -Dm 644 README.md -t "${pkgdir}/usr/share/doc/${pkgname}"
+  install -Dm 644 LICENSE.BSD-2-Clause -t "${pkgdir}/usr/share/licenses/${pkgname}"
+}
+
+
+
+___________
+
+wget https://github.com/libbpf/libbpf/archive/refs/tags/v1.6.2.tar.gz

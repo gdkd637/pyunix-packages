@@ -1,0 +1,89 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=binutils
+pkgver=2.46.0
+pkgrel=1
+pkgdesc='GNU Binutils (PyuNiX Core Toolchain)'
+arch=('x86_64')
+url='https://www.gnu.org/software/binutils/'
+license=('GPL-2.0-or-later' 'GPL-3.0-or-later' 'LGPL-2.0-or-later' 'LGPL-3.0-or-later' 'GFDL-1.3' 'FSFAP')
+depends=('glibc' 'gcc-libs' 'libelf' 'zlib' 'zstd')
+makedepends=('git')
+#checkdepends=('bc' 'dejagnu' 'debuginfod')
+optdepends=('debuginfod: for debuginfod server/client functionality' 'perl: for gprofng-display-html')
+conflicts=('binutils-multilib')
+replaces=('binutils-multilib')
+backup=('etc/gprofng.rc')
+provides=('libctf.so' 'libsframe.so' 'libgprofng.so')
+options=('staticlibs' '!distcc' '!ccache' '!debug')
+source=("${pkgname}-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+prepare() {
+  cd "binutils-${pkgver}"
+
+  sed -i '/^development=/s/true/false/' bfd/development.sh
+
+  mkdir -p "$srcdir/binutils-build"
+}
+
+build() {
+  cd "$srcdir/binutils-build"
+
+  "$srcdir/binutils-${pkgver}/configure" \
+    --prefix=/usr \
+    --sysconfdir=/etc \
+    --with-lib-path=/usr/lib:/usr/local/lib \
+    --enable-cet \
+    --enable-colored-disassembly \
+    --enable-default-execstack=no \
+    --enable-deterministic-archives \
+    --enable-gold \
+    --enable-install-libiberty \
+    --enable-ld=default \
+    --enable-pgo-build \
+    --enable-pgo-build=lto \
+    --enable-new-dtags \
+    --enable-plugins \
+    --enable-relro \
+    --enable-shared \
+    --enable-threads \
+    --enable-targets=x86_64-pep,bpf-unknown-none \
+    --disable-gdb \
+    --disable-gdbserver \
+    --disable-libdecnumber \
+    --disable-readline \
+    --disable-sim \
+    --disable-werror \
+    --with-pic \
+    --with-system-zlib \
+    --with-system-zstd
+
+  make -O tooldir=/usr
+
+  tail -n 5 "$srcdir/binutils-${pkgver}/ld/scripttempl/README" > FSFAP
+}
+
+package() {
+  cd "$srcdir/binutils-build"
+
+  make DESTDIR="$pkgdir" tooldir=/usr install
+
+  install -m644 libiberty/pic/libiberty.a "${pkgdir}/usr/lib"
+
+
+  rm -f "${pkgdir}"/usr/share/man/man1/{dlltool,windres,windmc}*
+
+  rm -f "${pkgdir}"/usr/lib/lib{bfd,opcodes}.so
+
+  cat > "${pkgdir}"/usr/lib/libbfd.so << EOS
+/* GNU ld script */
+INPUT( /usr/lib/libbfd.a -lsframe -liberty -lz -lzstd -ldl )
+EOS
+
+  cat > "${pkgdir}"/usr/lib/libopcodes.so << EOS
+/* GNU ld script */
+INPUT( /usr/lib/libopcodes.a -lbfd )
+EOS
+
+  install -Dm644 FSFAP "${pkgdir}/usr/share/licenses/${pkgname}/FSFAP"
+}

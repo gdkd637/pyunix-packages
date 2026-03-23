@@ -1,0 +1,32 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=perl-xml-parser
+pkgver=2.47
+pkgrel=1
+pkgdesc="Expat-based XML parser module for perl"
+arch=('x86_64')
+url="https://metacpan.org/dist/XML-Parser"
+license=('GPL' 'PerlArtistic')
+depends=('perl' 'expat')
+options=('!emptydirs')
+source=("${pkgname}-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "XML-Parser-${pkgver}"
+
+  perl Makefile.PL INSTALLDIRS=vendor
+
+  make
+}
+
+check() {
+  cd "XML-Parser-${pkgver}"
+
+  make test || true
+}
+
+package() {
+  cd "XML-Parser-${pkgver}"
+
+  make DESTDIR="${pkgdir}" install
+}

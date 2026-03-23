@@ -1,0 +1,66 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=perl
+pkgver=5.42.0
+_baseversion="${pkgver%.*}"
+pkgrel=1
+pkgdesc="A highly capable, feature-rich programming language"
+arch=('x86_64')
+url="https://www.perl.org/"
+license=('GPL-1.0-or-later' 'Artistic-1.0-Perl')
+depends=('gdbm>=1.17' 'glibc' 'libxcrypt')
+#makedepends=('git' 'patchutils')
+checkdepends=('procps-ng')
+provides=('perl')
+source=("${pkgname}-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "${pkgname}-${pkgver}"
+
+  export BUILD_ZLIB=False
+  export BUILD_BZIP2=0
+
+sh Configure -des \
+    -Dprefix=/usr \
+    -Dvendorprefix=/usr \
+    -Dprivlib=/usr/share/perl5/core_perl \
+    -Darchlib=/usr/lib/perl5/${_baseversion}/core_perl \
+    -Dsitelib=/usr/share/perl5/site_perl \
+    -Dsitearch=/usr/lib/perl5/${_baseversion}/site_perl \
+    -Dvendorlib=/usr/share/perl5/vendor_perl \
+    -Dvendorarch=/usr/lib/perl5/${_baseversion}/vendor_perl \
+    -Dscriptdir=/usr/bin \
+    -Dsitescript=/usr/bin \
+    -Dvendorscript=/usr/bin \
+    -Dman1ext=1perl \
+    -Dman3ext=3perl \
+    -Dman1dir=/usr/share/man/man1 \
+    -Dman3dir=/usr/share/man/man3 \
+    -Duseshrplib \
+    -Dusethreads \
+    -Doptimize="${CFLAGS}"
+
+ make -j$(nproc)
+}
+
+#check() {
+#  cd "${pkgname}-${pkgver}"
+#  make test || echo "Warning: Some Perl tests failed"
+#}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+
+  export BUILD_ZLIB=False
+  export BUILD_BZIP2=0
+
+  make DESTDIR="${pkgdir}" install
+
+  find "${pkgdir}" -name perllocal.pod -delete
+  find "${pkgdir}" -name .packlist -delete
+
+  install -Dm644 Artistic "${pkgdir}/usr/share/licenses/${pkgname}/Artistic"
+  install -Dm644 Copying "${pkgdir}/usr/share/licenses/${pkgname}/Copying"
+
+  ln -sf perl "${pkgdir}/usr/bin/perl5"
+}

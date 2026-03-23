@@ -1,0 +1,55 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=man-pages
+pkgver=6.17
+_posixver=2017-a
+pkgrel=1
+pkgdesc="Linux and POSIX man pages"
+arch=('any')
+url="https://www.kernel.org/doc/man-pages/"
+license=('custom:multiple')
+source=(
+  "man-pages-6.17.tar.xz"
+  "man-pages-posix-2017-a.tar.xz"
+)
+sha256sums=('SKIP' 'SKIP')
+
+prepare() {
+
+cd "$srcdir/man-pages-$pkgver"
+
+rm -f man5/passwd.5
+rm -f man3/getspnam.3
+
+rm -f man5/tzfile.5
+rm -f man8/tzselect.8
+rm -f man8/zdump.8
+rm -f man8/zic.8
+
+rm -f man3/crypt*.3
+
+# nscd is dead
+rm -f man5/nscd.conf.5
+rm -f man8/nscd.8
+
+}
+
+package() {
+
+cd "$srcdir/man-pages-$pkgver"
+
+make DESTDIR="$pkgdir" prefix=/usr install -R
+
+cd "$srcdir/man-pages-posix-${_posixver%-*}"
+make DESTDIR="$pkgdir" install -R
+
+install -dm755 "$pkgdir/usr/share/licenses/$pkgname"
+
+cp -r \
+"$srcdir/man-pages-$pkgver/LICENSES/"* \
+"$pkgdir/usr/share/licenses/$pkgname/"
+
+install -m644 \
+"$srcdir/man-pages-posix-${_posixver%-*}/POSIX-COPYRIGHT" \
+"$pkgdir/usr/share/licenses/$pkgname/POSIX-COPYRIGHT"
+
+}

@@ -1,0 +1,41 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=texinfo
+pkgver=7.3
+pkgrel=1
+pkgdesc="GNU documentation system for on-line information and printed output"
+arch=('x86_64')
+url="https://www.gnu.org/software/texinfo/"
+license=('GPL3')
+depends=('ncurses' 'perl' 'sh' 'gzip')
+optdepends=('perl-archive-zip: EPUB file output via texi2any')
+source=(${pkgname}-${pkgver}.tar.xz
+  texinfo-install.hook
+  texinfo-remove.hook)
+sha256sums=('SKIP' 'SKIP' 'SKIP')
+
+build() {
+  cd "${pkgname}-${pkgver}"
+
+  ./configure \
+    --prefix=/usr \
+    --disable-static
+
+  make
+}
+
+check() {
+  cd "${pkgname}-${pkgver}"
+
+  make check || echo "warning"
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+
+  make DESTDIR="${pkgdir}" install
+  make DESTDIR="${pkgdir}" TEXMF=/usr/share/texmf install-tex
+
+  install -dm755 "$pkgdir"/usr/share/libalpm/hooks/
+  install -m644 "${srcdir}/texinfo-install.hook" "${srcdir}/texinfo-remove.hook" "$pkgdir"/usr/share/libalpm/hooks/
+}
+

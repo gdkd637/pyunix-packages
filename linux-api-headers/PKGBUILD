@@ -1,0 +1,23 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=linux-api-headers
+pkgver=6.19
+pkgrel=1
+pkgdesc="Linux Kernel API and headers (LFS-style)"
+arch=('x86_64')
+url="https://www.kernel.org/"
+license=('GPL2')
+source=("linux-${pkgver}.tar.xz")
+sha256sums=('SKIP')
+
+build() {
+  cd "linux-${pkgver}"
+  make mrproper
+  make headers
+}
+
+package() {
+  cd "linux-${pkgver}"
+  mkdir -p "$pkgdir/usr/include"
+  find usr/include -type f ! -name '*.h' -delete
+  cp -rv usr/include/* "$pkgdir/usr/include"
+}

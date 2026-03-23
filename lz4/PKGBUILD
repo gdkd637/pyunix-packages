@@ -1,0 +1,34 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=lz4
+pkgver=1.10.0
+pkgrel=1
+pkgdesc="Extremely fast compression algorithm"
+arch=('x86_64')
+url="https://lz4.github.io/lz4/"
+license=('GPL-2.0-or-later' 'BSD-2-Clause')
+depends=('glibc')
+makedepends=('meson' 'ninja')
+checkdepends=('diffutils')
+provides=('liblz4.so')
+source=("${pkgname}-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "${pkgname}-${pkgver}"
+
+  make PREFIX=/usr
+}
+
+check() {
+  cd "${pkgname}-${pkgver}"
+
+  make check
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+
+  make DESTDIR="${pkgdir}" PREFIX=/usr install
+
+  install -vDm644 lib/LICENSE -t "${pkgdir}/usr/share/licenses/${pkgname}/"
+}

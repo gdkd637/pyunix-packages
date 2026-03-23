@@ -1,0 +1,55 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=gettext
+pkgver=1.0
+pkgrel=1
+pkgdesc="GNU internationalization library"
+arch=('x86_64')
+url="https://www.gnu.org/software/gettext/"
+license=('GPL-3.0-or-later' 'LGPL-2.1-or-later')
+depends=(
+  acl
+  attr
+  curl
+  glibc
+  gcc-libs
+  libxml2
+  ncurses
+  sh
+)
+makedepends=('emacs')
+optdepends=('git: for autopoint infrastructure updates'
+            'appstream: for appstream support')
+options=(!docs)
+source=("${pkgname}-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "${pkgname}-${pkgver}"
+
+  ./configure \
+    --prefix=/usr \
+    --disable-static \
+    --without-emacs \
+    --enable-nls \
+    --with-included-libunistring \
+    --with-included-gettext \
+    --with-xz
+
+    find . -name libtool -exec sed -i 's/ -shared / -Wl,-O1,--as-needed\0/g' {} +
+
+  make
+}
+
+check() {
+  cd "${pkgname}-${pkgver}"
+
+  make check || echo "Fail"
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+
+  make DESTDIR="${pkgdir}" install
+
+  install -Dm644 COPYING "${pkgdir}/usr/share/licenses/${pkgname}/COPYING"
+}

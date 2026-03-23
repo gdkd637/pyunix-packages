@@ -1,0 +1,22 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com>
+pkgname=pyunix-keyring
+pkgver=2026.03
+pkgrel=1
+pkgdesc="PyuNiX PGP keyring"
+arch=('any')
+license=('GPL3')
+url='https://pyunix.ru'
+depends=('pacman')
+install='pyunix-keyring.install'
+source=('pyunix-repo.pub.gpg'
+        'pyunix.trusted')
+sha256sums=('SKIP'
+            'SKIP')
+
+package() {
+  local keyring_dir="$pkgdir/usr/share/pacman/keyrings"
+  install -vdm 755 "$keyring_dir"
+
+  install -m 644 "pyunix-repo.pub.gpg" "$keyring_dir/pyunix.gpg"
+  install -m 644 "pyunix.trusted" "$keyring_dir/pyunix-trusted"
+}

@@ -1,0 +1,44 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=alsa-lib
+pkgver=1.2.15
+pkgrel=2
+pkgdesc="An alternative implementation of Linux sound support"
+arch=(x86_64)
+url="https://www.alsa-project.org"
+license=(LGPL-2.1-or-later)
+depends=(
+  alsa-topology-conf
+  alsa-ucm-conf
+  glibc
+)
+provides=(
+  libasound.so
+  libatopology.so
+)
+install=$pkgname.install
+source=("${pkgname}-${pkgver}.tar.bz2")
+sha512sums=('SKIP')
+
+prepare() {
+  cd $pkgname-$pkgver
+  autoreconf -fiv
+}
+
+build() {
+  CFLAGS+=" -flto-partition=none"
+  cd $pkgname-$pkgver
+  ./configure --prefix=/usr --libdir=/usr/lib --without-debug
+  sed -i -e 's/ -shared / -Wl,-O1,--as-needed\0/g' libtool
+  make
+}
+
+check() {
+  export LD_LIBRARY_PATH="$pkgname-$pkgver/src/.libs/:$LD_LIBRARY_PATH"
+  make -k check -C $pkgname-$pkgver
+}
+
+package() {
+  make DESTDIR="$pkgdir" install -C $pkgname-$pkgver
+  install -vDm 644 $pkgname-$pkgver/{MEMORY-LEAK,TODO,NOTES,ChangeLog,doc/asoundrc.txt} -t "$pkgdir/usr/share/doc/$pkgname/"
+}
+

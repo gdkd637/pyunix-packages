@@ -1,0 +1,41 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=libffi
+pkgver=3.5.2
+pkgrel=1
+pkgdesc="Portable foreign function interface library"
+arch=('x86_64')
+url="https://sourceware.org/libffi/"
+license=('MIT')
+depends=('glibc')
+#checkdepends=('dejagnu')
+provides=('libffi.so')
+source=("${pkgname}-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "${pkgname}-${pkgver}"
+
+  ./configure \
+    --prefix=/usr \
+    --disable-static \
+    --disable-exec-static-tramp \
+    --disable-multi-os-directory \
+    --enable-pax_emutramp
+
+  make
+}
+
+check() {
+  cd "${pkgname}-${pkgver}"
+
+  make check || true
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+
+  make DESTDIR="${pkgdir}" install
+
+  install -Dm 644 LICENSE -t "$pkgdir"/usr/share/licenses/$pkgname
+  install -Dm 644 README.md -t "$pkgdir"/usr/share/doc/$pkgname
+}

@@ -1,0 +1,51 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=kbd
+pkgver=2.9.0
+pkgrel=1
+pkgdesc="Keytable files and keyboard utilities"
+arch=('x86_64')
+url="http://www.kbd-project.org"
+license=('GPL-2.0-or-later')
+depends=('glibc' 'gzip' 'pam')
+#makedepends=('check' 'git')
+backup=('etc/pam.d/vlock')
+provides=('vlock')
+conflicts=('vlock')
+replaces=('vlock')
+source=("kbd-${pkgver}.tar.xz")
+sha256sums=('SKIP')
+
+prepare() {
+  cd "kbd-${pkgver}"
+
+  [[ -f data/keymaps/i386/qwertz/cz.map ]] && mv data/keymaps/i386/qwertz/cz{,-qwertz}.map
+  [[ -f data/keymaps/i386/olpc/es.map ]] && mv data/keymaps/i386/olpc/es{,-olpc}.map
+  [[ -f data/keymaps/i386/olpc/pt.map ]] && mv data/keymaps/i386/olpc/pt{,-olpc}.map
+  [[ -f data/keymaps/i386/fgGIod/trf.map ]] && mv data/keymaps/i386/fgGIod/trf{,-fgGIod}.map
+  [[ -f data/keymaps/i386/colemak/en-latin9.map ]] && mv data/keymaps/i386/colemak/{en-latin9,colemak}.map
+}
+
+build() {
+  cd "kbd-${pkgver}"
+
+  ./configure --prefix=/usr \
+              --sysconfdir=/etc \
+              --datadir=/usr/share/kbd \
+              --disable-tests \
+              --enable-optional-progs \
+              --mandir=/usr/share/man \
+              --enable-vlock
+
+  make
+}
+
+package() {
+  cd "kbd-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+
+  install -dm0755 "${pkgdir}/etc/pam.d"
+  echo "auth include system-auth" > "${pkgdir}/etc/pam.d/vlock"
+  echo "account include system-auth" >> "${pkgdir}/etc/pam.d/vlock"
+
+  install -vDm644 COPYING "${pkgdir}/usr/share/licenses/${pkgname}/COPYING"
+}

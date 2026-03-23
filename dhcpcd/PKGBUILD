@@ -1,0 +1,56 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=dhcpcd
+pkgver=10.3.1
+pkgrel=1
+pkgdesc="DHCP/ IPv4LL/ IPv6RA/ DHCPv6 client"
+url="https://roy.marples.name/projects/dhcpcd/"
+arch=(x86_64)
+license=(BSD-2-Clause)
+depends=(
+  glibc
+  openssl
+  sh
+  libudev
+)
+optdepends=('openresolv: resolvconf support')
+provides=(dhcp-client)
+backup=(etc/$pkgname.conf)
+options=(emptydirs)
+source=(
+  ${pkgname}-${pkgver}.tar.xz
+  $pkgname.sysusers
+  $pkgname.tmpfiles
+)
+sha256sums=('SKIP'
+            'SKIP'
+            'SKIP')
+build() {
+  local configure_options=(
+    --dbdir=/var/lib/$pkgname
+    --libexecdir=/usr/lib/$pkgname
+    --prefix=/usr
+    --privsepuser=$pkgname
+    --runstatedir=/run
+    --sbindir=/usr/bin
+    --sysconfdir=/etc
+  )
+
+  cd $pkgname-$pkgver
+  ./configure "${configure_options[@]}"
+  make
+}
+
+check() {
+  make test -C $pkgname-$pkgver
+}
+
+package() {
+  make DESTDIR="$pkgdir" install -C $pkgname-$pkgver
+  install -vDm 644 $pkgname-$pkgver/LICENSE -t "$pkgdir/usr/share/licenses/$pkgname/"
+  install -Dm644 $pkgname.sysusers "$pkgdir/usr/lib/sysusers.d/$pkgname.conf"
+  install -Dm644 $pkgname.tmpfiles "$pkgdir/usr/lib/tmpfiles.d/$pkgname.conf"
+
+  strip "$pkgdir/usr/bin/$pkgname"
+  strip "$pkgdir/usr/lib/$pkgname/dev/udev.so"
+}
+

@@ -1,0 +1,37 @@
+pkgname=duktape
+pkgver=2.7.0
+pkgrel=1
+pkgdesc="Embeddable JavaScript engine"
+arch=('x86_64')
+url="https://duktape.org"
+license=('MIT')
+depends=('glibc')
+makedepends=('python' 'python-yaml')
+source=("${pkgname}-${pkgver}.tar.xz")
+sha256sums=('SKIP')
+
+build() {
+  cd "duktape-${pkgver}"
+
+  sed -i "s|open(fn, 'rb')|open(fn, 'r', encoding='utf-8')|g" tools/configure.py
+
+  sed -i "s|'DUK_\\\\w+'|r'DUK_\\\\w+'|g" tools/genconfig.py
+  sed -i "s|'/\\\*.*?\\\*/'|r'/\\\*.*?\\\*/'|g" tools/genconfig.py
+
+  python3 tools/configure.py \
+    --output-directory src-prepared \
+    --config-metadata config
+
+  gcc -c -O2 -Wall -I./src-prepared src-prepared/duktape.c -o duktape.o
+  ar rcs libduktape.a duktape.o
+
+  gcc -O2 -Wall -I./src-prepared examples/cmdline/duk_cmdline.c src-prepared/duktape.c -lm -o duk
+}
+
+package() {
+  cd "duktape-${pkgver}"
+  install -Dm755 duk "${pkgdir}/usr/bin/duk"
+  install -Dm644 src-prepared/duktape.h "${pkgdir}/usr/include/duktape.h"
+  install -Dm644 src-prepared/duk_config.h "${pkgdir}/usr/include/duk_config.h"
+  install -Dm644 libduktape.a "${pkgdir}/usr/lib/libduktape.a"
+}

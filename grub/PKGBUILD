@@ -1,0 +1,129 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=grub
+pkgdesc='GNU GRand Unified Bootloader (2)'
+pkgver=2.14
+pkgrel=1
+url='https://www.gnu.org/software/grub/'
+arch=('x86_64')
+license=('GPL-3.0-or-later')
+backup=(
+  etc/default/grub
+  etc/grub.d/40_custom
+)
+install="${pkgname}.install"
+conflicts=(
+  grub-bios
+  grub-common
+  grub-efi-x86_64
+)
+replaces=(
+  grub-common
+  grub-bios
+  grub-efi-x86_64
+)
+provides=(
+  grub-bios
+  grub-common
+  grub-efi-x86_64
+)
+makedepends=(
+  device-mapper
+  freetype2
+  fuse
+  gettext
+  git
+  python
+  rsync
+  texinfo
+  wget
+  xz
+)
+depends=(
+  device-mapper
+  gettext
+  sh
+  xz
+)
+optdepends=(
+  'dosfstools: For grub-mkrescue FAT FS and EFI support'
+  'efibootmgr: For grub-install EFI support'
+  'freetype2: For grub-mkfont usage'
+  'fuse3: For grub-mount usage'
+  'libisoburn: Provides xorriso for generating grub rescue iso using grub-mkrescue'
+  'libusb: For grub-emu USB support'
+  'lzop: For grub-mkrescue LZO support'
+  'mtools: For grub-mkrescue FAT FS support'
+  'os-prober: To detect other OSes when generating grub.cfg in BIOS systems'
+  'sdl: For grub-emu SDL support'
+)
+source=(
+  "${pkgname}-${pkgver}.tar.xz"
+  grub.install
+  grub.default
+)
+b2sums=('SKIP'
+        'SKIP'
+        'SKIP'
+)
+
+_backports=(
+)
+
+_configure_options=(
+  --prefix="/usr"
+  --bindir="/usr/bin"
+  --sbindir="/usr/bin"
+  --mandir="/usr/share/man"
+  --infodir="/usr/share/info"
+  --datarootdir="/usr/share"
+  --sysconfdir="/etc"
+  --program-prefix=""
+  --with-bootdir="/boot"
+  --with-grubdir="grub"
+  --enable-boot-time
+  --disable-grub-emu
+  --disable-werror
+  --enable-cache-stats
+)
+
+_platforms=(i386-pc x86_64-efi)
+
+build() {
+
+  for plat in "${_platforms[@]}"; do
+    msg2 "Configuring GRUB for ${plat}..."
+    mkdir -p "build-${plat}"
+    cd "build-${plat}"
+
+    local _opts=("${_configure_options[@]}")
+    if [[ "$plat" == "i386-pc" ]]; then
+      _opts+=(--with-platform="pc" --target="i386")
+    else
+      _opts+=(--with-platform="efi" --target="x86_64")
+    fi
+
+    ../${pkgname}-${pkgver}/configure "${_opts[@]}"
+    make
+    cd ..
+  done
+}
+
+package() {
+  for plat in "${_platforms[@]}"; do
+    msg2 "Installing GRUB for ${plat}..."
+    cd "${srcdir}/build-${plat}"
+    make DESTDIR="${pkgdir}/" bashcompletiondir="/usr/share/bash-completion/completions" install
+
+    rm -f "${pkgdir}/usr/lib/grub/${plat}"/*.{module,image}
+    rm -f "${pkgdir}/usr/lib/grub/${plat}"/{kernel.exec,gdb_grub,gmodule.pl}
+  done
+
+  install -D -m0644 "${srcdir}/grub.default" "${pkgdir}/etc/default/grub"
+
+  install -d "${pkgdir}/usr/bin"
+  cat <<EOF > "${pkgdir}/usr/bin/update-grub"
+#!/bin/sh
+exec grub-mkconfig -o /boot/grub/grub.cfg
+EOF
+  chmod 755 "${pkgdir}/usr/bin/update-grub"
+}

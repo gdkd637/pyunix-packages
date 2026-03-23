@@ -1,0 +1,75 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=elogind
+pkgver=255.5
+pkgrel=1
+pkgdesc="Standalone logind implementation (OpenRC)"
+arch=('x86_64')
+url="https://github.com/elogind/elogind"
+license=('GPL-2.0-or-later' 'LGPL-2.1-or-later')
+depends=(
+    'gcc-libs'
+    'glibc'
+    'libcap'
+    'acl'
+    'audit'
+    'dbus'
+    'libcap.so'
+    'libelogind'
+    'pam'
+    'udev'
+    'util-linux'
+)
+makedepends=(
+    'acl'
+    'audit'
+    'dbus'
+    'git'
+    'gperf'
+    'intltool'
+    'meson'
+    'pam'
+    'python-jinja'
+    'udev'
+    'util-linux'
+)
+provides=('logind')
+conflicts=('systemd')
+source=(
+  "${pkgname}-${pkgver}.tar.gz"
+  "elogind.initd"
+  "elogind.confd"
+)
+
+sha256sums=('SKIP' 'SKIP' 'SKIP')
+
+build() {
+    cd "elogind-${pkgver}"
+
+    meson setup build \
+        --buildtype=release \
+        --prefix=/usr \
+        --libdir=/usr/lib \
+        --sysconfdir=/etc \
+        --localstatedir=/var \
+        -Dpam=true \
+        -Daudit=false \
+        -Ddefault-hierarchy=unified \
+        -Dman=false \
+        -Dhtml=false \
+        -Dtests=false \
+        -Dcgroup-controller=openrc
+
+    meson compile -C build
+}
+
+package() {
+    cd "elogind-${pkgver}"
+
+    DESTDIR="$pkgdir" meson install -C build
+
+    install -Dm755 "$srcdir/elogind.initd" \
+        "$pkgdir/etc/init.d/elogind"
+
+    install -Dm644 "$srcdir/elogind.confd" \
+        "$pkgdir/etc/conf.d/elogind"
+}

@@ -1,0 +1,39 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=gmp
+pkgver=6.2.1
+pkgrel=1
+pkgdesc="A free library for arbitrary precision arithmetic"
+arch=('x86_64')
+url="https://gmplib.org/"
+license=('GPL-2.0-or-later' 'LGPL-3.0-or-later')
+depends=('glibc' 'gcc-libs')
+source=("${pkgname}-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "$srcdir/gmp-$pkgver"
+
+  export CFLAGS="$CFLAGS -std=gnu89"
+  export CXXFLAGS="$CXXFLAGS -std=gnu89"
+
+  ./configure --build=${CHOST} \
+    --prefix=/usr \
+    --enable-cxx \
+    --enable-fat
+
+  sed -i -e 's/ -shared / -Wl,-O1,--as-needed\0/g' libtool
+
+  make
+}
+
+check() {
+  cd "$srcdir/gmp-$pkgver"
+
+  make check || true
+}
+
+package() {
+  cd "$srcdir/gmp-$pkgver"
+
+  make DESTDIR="$pkgdir" install
+}

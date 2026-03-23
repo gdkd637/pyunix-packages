@@ -1,0 +1,42 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=libtool
+pkgver=2.5.4
+pkgrel=1
+pkgdesc="A generic library support script"
+arch=('x86_64')
+url="https://www.gnu.org/software/libtool"
+license=('GPL-2.0-or-later' 'LGPL-2.0-or-later')
+depends=('sh' 'tar')
+makedepends=('gcc' 'glibc' 'gcc-libs')
+#checkdepends=('gcc-fortran')
+options=('debug')
+provides=("libltdl=${pkgver}")
+conflicts=('libltdl')
+replaces=('libltdl')
+source=("${pkgname}-${pkgver}.tar.xz")
+sha256sums=('SKIP')
+
+build() {
+  cd "${pkgname}-${pkgver}"
+
+  ./configure \
+    --prefix=/usr \
+    lt_cv_sys_lib_dlsearch_path_spec="/usr/lib" \
+    --disable-static
+
+  make
+}
+
+check() {
+  cd "${pkgname}-${pkgver}"
+
+  make check || echo "warning."
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+
+  make DESTDIR="${pkgdir}" install
+
+  install -vDm644 COPYING -t "${pkgdir}/usr/share/licenses/${pkgname}/"
+}

@@ -1,0 +1,44 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=iputils
+pkgver=20250605
+pkgrel=1
+pkgdesc="Network monitoring tools, including ping"
+arch=('x86_64')
+license=('BSD-3-Clause' 'GPL-2.0-or-later')
+url="https://github.com/iputils/iputils"
+depends=(
+  libcap
+  libidn2
+)
+makedepends=(
+  iproute
+  meson
+)
+conflicts=(
+  arping
+  netkit-base
+)
+replaces=('netkit-base')
+source=("${pkgname}-${pkgver}.tar.gz")
+b2sums=('SKIP')
+
+build() {
+  cd "${srcdir}/${pkgname}-${pkgver}"
+
+  mkdir -p build
+  cd build
+
+  pyunix-meson ..
+  ninja
+}
+
+package() {
+  cd "${srcdir}/${pkgname}-${pkgver}/build"
+
+  DESTDIR="$pkgdir" ninja install
+
+  install -vDm 644 "../Documentation/LICENSE.BSD3" \
+    -t "$pkgdir/usr/share/licenses/$pkgname"
+}
+
+

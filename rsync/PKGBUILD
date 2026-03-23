@@ -1,0 +1,44 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=rsync
+pkgver=3.4.1
+pkgrel=1
+pkgdesc="A fast and versatile file copying tool for remote and local files"
+arch=('x86_64')
+url="https://rsync.samba.org/"
+license=('GPL-3.0-or-later')
+depends=('acl' 'lz4' 'openssl' 'popt' 'xxhash' 'zlib' 'zstd')
+optdepends=('python: for rrsync')
+#makedepends=('git' 'python-commonmark')
+source=("${pkgname}-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "${pkgname}-${pkgver}"
+
+  ./configure \
+    --prefix=/usr \
+    --sysconfdir=/etc \
+    --localstatedir=/var \
+    --with-rsyncd-conf=/etc/rsyncd.conf \
+    --enable-ipv6 \
+    --with-openssl \
+    --enable-zstd \
+    --enable-lz4 \
+    --disable-debug \
+    --disable-md2man
+
+  make
+}
+
+check() {
+  cd "${pkgname}-${pkgver}"
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+
+  install -vDm644 COPYING "${pkgdir}/usr/share/licenses/${pkgname}/COPYING"
+
+  install -vDm644 /dev/null "${pkgdir}/etc/rsyncd.conf"
+}

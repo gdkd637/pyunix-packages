@@ -1,0 +1,54 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=iwd
+pkgver=3.12
+pkgrel=1
+pkgdesc='Internet Wireless Daemon'
+arch=('x86_64')
+url='https://git.kernel.org/cgit/network/wireless/iwd.git/'
+license=('LGPL-2.1-or-later')
+depends=('glibc' 'readline' 'libreadline.so' 'ell' 'gcc-libs')
+makedepends=('python-docutils' 'dbus' 'udev')
+optdepends=('qrencode: for displaying QR code after DPP is started')
+source=("${pkgname}-${pkgver}.tar.xz"
+        0001-use-network-group-for-unprivileged-access.diff)
+sha256sums=('SKIP'
+            'SKIP')
+options=('!lto')
+
+prepare() {
+  cd ${pkgname}-${pkgver}
+
+  patch -Np1 -i ../0001-use-network-group-for-unprivileged-access.diff
+
+  sed -i "s:unit/test-storage::" Makefile.am
+
+  autoreconf -vfi
+}
+
+build() {
+  cd ${pkgname}-${pkgver}
+    dbus-run-session ./configure --prefix=/usr \
+    --sysconfdir=/etc \
+    --localstatedir=/var \
+    --libexecdir=/usr/lib/iwd \
+    --enable-external-ell \
+    --enable-wired \
+    --enable-ofono \
+    --enable-hwsim \
+    --disable-systemd-service \
+    --disable-manual-pages \
+    --disable-tools
+
+  make
+}
+
+check() {
+  cd ${pkgname}-${pkgver}
+  make check
+}
+
+package() {
+  cd ${pkgname}-${pkgver}
+  make install DESTDIR="${pkgdir}"
+  install -Dm 644 README -t "${pkgdir}/usr/share/doc/${pkgname}"
+}

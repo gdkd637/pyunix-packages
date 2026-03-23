@@ -1,0 +1,45 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=gawk
+pkgver=5.4.0
+pkgrel=1
+pkgdesc="GNU version of awk"
+arch=('x86_64')
+url="https://www.gnu.org/software/gawk/"
+license=('GPL-3.0-or-later')
+depends=('sh' 'glibc' 'mpfr')
+provides=('awk')
+source=("${pkgname}-${pkgver}.tar.xz")
+sha256sums=('SKIP')
+
+build() {
+  cd "${pkgname}-${pkgver}"
+
+  ./configure \
+    --prefix=/usr \
+    --libexecdir=/usr/lib \
+    --sysconfdir=/etc \
+    --without-libsigsegv \
+    --disable-static
+
+  make -j$(nproc)
+}
+
+check() {
+  cd "${pkgname}-${pkgver}"
+
+  make check || true
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+  make DESTDIR="${pkgdir}" install
+
+  ln -sf gawk "${pkgdir}/usr/bin/awk"
+
+  install -vDm644 COPYING "${pkgdir}/usr/share/licenses/${pkgname}/COPYING"
+
+  install -vdm755 "${pkgdir}/usr/share/doc/${pkgname}"
+  install -vm644 README NEWS "${pkgdir}/usr/share/doc/${pkgname}/"
+
+  rm -f "${pkgdir}"/usr/bin/gawk-${pkgver}
+}

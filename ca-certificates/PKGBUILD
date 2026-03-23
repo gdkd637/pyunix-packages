@@ -1,0 +1,36 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=ca-certificates
+pkgver=2025.12.02
+pkgrel=1
+pkgdesc="Статический набор доверенных сертификатов Mozilla (PyuNiX Core)"
+arch=('any')
+url="https://curl.se/docs/caextract.html"
+license=('MPL-2.0')
+source=("cacert-2025-12-02.pem")
+sha256sums=('SKIP')
+
+package() {
+
+  _bundle="cacert-${pkgver//./-}.pem"
+
+  install -dm755 "${pkgdir}/etc/ssl/certs"
+
+  install -m644 "${_bundle}" \
+    "${pkgdir}/etc/ssl/certs/ca-certificates.crt"
+
+  ln -s /etc/ssl/certs/ca-certificates.crt \
+    "${pkgdir}/etc/ssl/cert.pem"
+
+  ln -s /etc/ssl/certs/ca-certificates.crt \
+    "${pkgdir}/etc/ssl/certs/ca-bundle.crt"
+
+  install -dm755 "${pkgdir}/etc/pki/tls/certs"
+
+  ln -s /etc/ssl/certs/ca-certificates.crt \
+    "${pkgdir}/etc/pki/tls/certs/ca-bundle.crt"
+
+  install -dm755 "${pkgdir}/usr/share/licenses/${pkgname}"
+
+  install -m644 "${_bundle}" \
+    "${pkgdir}/usr/share/licenses/${pkgname}/cacert.pem"
+}

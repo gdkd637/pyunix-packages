@@ -1,0 +1,36 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=iproute2
+pkgver=6.19.0
+pkgrel=1
+pkgdesc="IP Routing Utilities"
+arch=('x86_64')
+url="https://wiki.linuxfoundation.org/networking/iproute2"
+license=('GPL-2.0-or-later')
+depends=('glibc'
+         'libcap' 'libcap.so'
+         'libelf'
+         'libbpf' 'libbpf.so')
+#makedepends=('git' 'db' 'linux-atm' 'iptables')
+optdepends=('db: userspace arp daemon'
+            'linux-atm: ATM support'
+            'python: for routel')
+provides=('iproute')
+options=('!emptydirs')
+source=("iproute2-${pkgver}.tar.xz")
+sha256sums=('SKIP')
+
+build() {
+  cd "${srcdir}/${pkgname}-${pkgver}"
+
+  ./configure \
+    --color auto
+  make
+}
+
+package() {
+  cd "${srcdir}/${pkgname}-${pkgver}"
+
+  make DESTDIR="${pkgdir}" SBINDIR="/usr/bin" install
+
+  ln -s ip "${pkgdir}/usr/bin/ip6"
+}

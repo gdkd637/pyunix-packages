@@ -1,0 +1,81 @@
+# Maintainer: Arkady Grachev <support@pyunix.ru>
+pkgname=bash
+pkgver=5.3
+pkgrel=1
+pkgdesc='The GNU Bourne Again shell (Vanilla PyuNiX)'
+arch=(x86_64)
+license=('GPL-3.0-or-later')
+url='https://www.gnu.org/software/bash/bash.html'
+backup=(
+  etc/bash/bashrc
+  etc/bash/bash_logout
+  etc/skel/.bashrc
+  etc/skel/.bash_profile
+  etc/skel/.bash_logout
+)
+depends=(
+  readline
+  glibc
+  ncurses
+)
+optdepends=('bash-completion: for tab completion')
+provides=('sh')
+install=bash.install
+source=(
+  "bash-$pkgver.tar.gz"
+  dot.bashrc
+  dot.bash_profile
+  dot.bash_logout
+  system.bashrc
+  system.bash_logout
+  pyunix.bashrc
+)
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+build() {
+  cd "${pkgname}-${pkgver}"
+
+  _bashconfig=(
+    -DDEFAULT_PATH_VALUE=\'\"/usr/local/sbin:/usr/local/bin:/usr/bin\"\'
+    -DSTANDARD_UTILS_PATH=\'\"/usr/bin\"\'
+    -DSYS_BASHRC=\'\"/etc/bash/bashrc\"\'
+    -DSYS_BASH_LOGOUT=\'\"/etc/bash/bash_logout\"\'
+    -DNON_INTERACTIVE_LOGIN_SHELLS
+    -std=gnu17
+  )
+  export CFLAGS="${CFLAGS} ${_bashconfig[@]}"
+
+  ./configure \
+    --prefix=/usr \
+    --with-curses \
+    --enable-readline \
+    --without-bash-malloc \
+    --with-installed-readline \
+    bash_cv_strtold_broken=no
+
+  make -j$(nproc)
+}
+
+check() {
+  make -C "${pkgname}-${pkgver}" check
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+
+  make DESTDIR="$pkgdir" install
+
+  ln -sv bash "${pkgdir}/usr/bin/sh"
+  ln -sv bash "${pkgdir}/usr/bin/rbash"
+
+  install -Dm644 "$srcdir/pyunix.bashrc" "$pkgdir/etc/bash/bashrc.d/pyunix.bashrc"
+  install -Dm644 "$srcdir/system.bashrc" "${pkgdir}/etc/bash/bashrc"
+  install -Dm644 "$srcdir/system.bash_logout" "${pkgdir}/etc/bash/bash_logout"
+
+  install -dm755 "${pkgdir}/etc/skel/"
+  install -m644 "$srcdir/dot.bashrc" "${pkgdir}/etc/skel/.bashrc"
+  install -m644 "$srcdir/dot.bash_profile" "${pkgdir}/etc/skel/.bash_profile"
+  install -m644 "$srcdir/dot.bash_logout" "${pkgdir}/etc/skel/.bash_logout"
+
+  sed -i '/^BUILD_DIR/s|=.*|=|' "${pkgdir}/usr/lib/bash/Makefile.inc"
+}

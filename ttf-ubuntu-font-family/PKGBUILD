@@ -1,0 +1,23 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=ttf-ubuntu-font-family
+pkgver=0.83
+pkgrel=1
+pkgdesc="Ubuntu Font Family (Prebuilt for PyuNiX)"
+arch=('any')
+url="https://design.ubuntu.com/font/"
+license=('custom:UFL')
+#depends=('fontconfig')
+source=("${pkgname}-${pkgver}-sources.orig.tar.xz")
+sha256sums=('SKIP')
+
+package() {
+
+  cd "$srcdir"
+
+  local _dir=$(find . -maxdepth 1 -type d -name "ubuntu-font-family*" | head -n 1)
+  [ -n "$_dir" ] && cd "$_dir"
+
+  find . -name "*.ttf" -exec install -vDm644 {} -t "$pkgdir/usr/share/fonts/TTF/" \;
+
+  install -vDm644 LICENCE.txt "$pkgdir/usr/share/licenses/$pkgname/LICENSE" 2>/dev/null || true
+}

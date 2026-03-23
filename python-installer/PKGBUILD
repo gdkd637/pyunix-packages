@@ -1,0 +1,31 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=python-installer
+_pkgname=installer
+pkgver=0.7.0
+pkgrel=1
+pkgdesc="Low-level library for installing a Python package from a wheel distribution"
+arch=('any')
+url="https://github.com/pypa/installer"
+license=('MIT')
+depends=('python')
+makedepends=('python-flit-core')
+source=("installer-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "${_pkgname}-${pkgver}"
+
+  python -m build
+}
+
+#check() {
+#  cd "${_pkgname}-${pkgver}"
+#
+#  echo "."
+#}
+
+package() {
+  cd "${_pkgname}-${pkgver}"
+
+  python -m installer --destdir="$pkgdir" dist/*.whl
+}

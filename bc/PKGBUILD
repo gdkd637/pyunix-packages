@@ -1,0 +1,37 @@
+# Maintainer: PyuNiX Team <support@pyunix.ru>
+pkgname=bc
+pkgver=1.08.2
+pkgrel=1
+pkgdesc="An arbitrary precision calculator language"
+arch=('x86_64')
+url="https://www.gnu.org/software/ed/"
+license=('GPL-3.0-or-later')
+depends=('readline')
+makedepends=('ed')
+replaces=('bc-readline')
+conflicts=('bc-readline')
+source=("${pkgname}-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "${pkgname}-${pkgver}"
+  ./configure \
+    --prefix=/usr \
+    --mandir=/usr/share/man \
+    --infodir=/usr/share/info \
+    --with-readline
+
+  make -j1
+}
+
+check () {
+  cd "${pkgname}-${pkgver}"
+
+  echo "quit" | ./bc/bc -l Test/checklib.b
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+
+  make DESTDIR="${pkgdir}" install
+}

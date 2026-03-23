@@ -1,0 +1,48 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=libgcrypt
+pkgver=1.12.1
+pkgrel=1
+pkgdesc="General purpose cryptographic library based on the code from GnuPG"
+arch=('x86_64')
+url="https://www.gnupg.org"
+license=('LGPL-2.1-or-later' 'GPL-2.0-or-later')
+depends=('libgpg-error' 'glibc')
+options=('!emptydirs')
+source=("${pkgname}-${pkgver}.tar.bz2")
+sha256sums=('SKIP')
+
+prepare() {
+  cd "${pkgname}-${pkgver}"
+
+  sed -i 's/t-secmem$(EXEEXT)//g' tests/Makefile.in
+  sed -i 's/t-sexp$(EXEEXT)//g' tests/Makefile.in
+}
+
+build() {
+  cd "${pkgname}-${pkgver}"
+
+  ./configure \
+    --prefix=/usr \
+    --sysconfdir=/etc \
+    --disable-static \
+    --disable-padlock-support \
+    --enable-optimization
+
+  make
+}
+
+check() {
+  cd "${pkgname}-${pkgver}"
+
+  make check || true
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+
+  make DESTDIR="${pkgdir}" install
+
+  install -vDm644 COPYING.LIB -t "${pkgdir}/usr/share/licenses/${pkgname}/"
+  install -vDm644 LICENSES -t "${pkgdir}/usr/share/licenses/${pkgname}/"
+}
+

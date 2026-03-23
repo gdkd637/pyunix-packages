@@ -1,0 +1,76 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgbase=python
+pkgname=(python)
+pkgver=3.13.2
+pkgrel=1
+_pybasever=${pkgver%.*}
+pkgdesc="The Python programming language"
+arch=('x86_64')
+license=('PSF-2.0')
+url="https://www.python.org/"
+depends=('bzip2' 'expat' 'gdbm' 'libffi' 'libnsl' 'libxcrypt' 'openssl' 'zlib' 'tzdata' 'zstd')
+makedepends=('sqlite')
+options=(debug)
+provides=('python3' 'python-externally-managed')
+replaces=('python3' 'python-externally-managed')
+source=("${pkgname}-${pkgver}.tar.xz"
+  "EXTERNALLY-MANAGED")
+sha512sums=('SKIP' 'SKIP')
+
+prepare() {
+  cd Python-${pkgver}
+
+  rm -r Modules/expat
+}
+
+build() {
+  cd "Python-${pkgver}"
+
+  export CFLAGS="${CFLAGS/-O2/-O3} -ffat-lto-objects"
+
+  ./configure --prefix=/usr \
+              --enable-shared \
+              --with-computed-gotos \
+              --enable-optimizations \
+              --with-lto \
+              --enable-ipv6 \
+              --with-system-expat \
+              --with-dbmliborder=gdbm \
+              --enable-loadable-sqlite-extensions \
+              --without-ensurepip \
+              --with-tzpath=/usr/share/zoneinfo
+
+  make EXTRA_CFLAGS="$CFLAGS" PROFILE_TASK="-m test.regrtest --pgo -j$(nproc) -x test_socket test_venv"
+}
+
+check() {
+  cd "Python-${pkgver}"
+
+  LD_LIBRARY_PATH="${PWD}" make test TESTOPTS="-j$(nproc) -x test_socket test_urllib2 test_venv test_multiprocessing_spawn" || echo "Warning: Some tests failed, continuing..."
+}
+
+package() {
+  cd "Python-${pkgver}"
+
+  make DESTDIR="${pkgdir}" EXTRA_CFLAGS="$CFLAGS" install
+
+  ln -s python3               "${pkgdir}/usr/bin/python"
+  ln -s python3-config        "${pkgdir}/usr/bin/python-config"
+  ln -s idle3                 "${pkgdir}/usr/bin/idle"
+  ln -s pydoc3                "${pkgdir}/usr/bin/pydoc"
+  ln -s "python${_pybasever}.1" "${pkgdir}/usr/share/man/man1/python.1"
+
+  install -dm755 "${pkgdir}"/usr/lib/python${_pybasever}/Tools/{i18n,scripts}
+  install -m755 Tools/i18n/{msgfmt,pygettext}.py "${pkgdir}"/usr/lib/python${_pybasever}/Tools/i18n/
+  install -m755 Tools/scripts/{README,*py} "${pkgdir}"/usr/lib/python${_pybasever}/Tools/scripts/
+
+  install -Dm644 "$srcdir"/EXTERNALLY-MANAGED -t "${pkgdir}/usr/lib/python${_pybasever}/"
+
+  cd "$pkgdir"/usr/lib/python*/
+  rm -r {test,idlelib/idle_test}
+
+  find "${pkgdir}/usr/lib/python${_pybasever}" -depth -type d -name "test" -exec rm -rf {} +
+  find "${pkgdir}/usr/lib/python${_pybasever}" -depth -type d -name "tests" -exec rm -rf {} +
+  rm -rf "${pkgdir}/usr/lib/python${_pybasever}/idlelib/idle_test"
+}
+

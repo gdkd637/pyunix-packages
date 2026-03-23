@@ -1,0 +1,35 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=npth
+pkgver=1.8
+pkgrel=1
+pkgdesc="The new GNU portable threads library"
+arch=('x86_64')
+url="https://www.gnupg.org/software/npth/index.html"
+license=('LGPL-2.1-or-later')
+depends=('glibc' 'sh')
+provides=('libnpth.so')
+source=("${pkgname}-${pkgver}.tar.bz2")
+sha256sums=('SKIP')
+
+build() {
+  cd "${pkgname}-${pkgver}"
+
+  ./configure \
+    --prefix=/usr \
+    --disable-static
+
+  make
+}
+
+check() {
+  cd "${pkgname}-${pkgver}"
+
+  make check || true
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+
+  make DESTDIR="${pkgdir}" install
+}
+

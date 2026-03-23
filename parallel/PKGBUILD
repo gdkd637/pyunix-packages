@@ -1,0 +1,49 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgbase=parallel
+pkgname=(parallel parallel-docs)
+pkgver=20260222
+pkgrel=1
+pkgdesc='A shell tool for executing jobs in parallel'
+arch=(any)
+url='https://www.gnu.org/software/parallel/'
+license=(GPL-3.0-or-later)
+makedepends=(
+  git
+  perl
+#  libreoffice-fresh
+#  graphviz
+#  jdk-openjdk
+#  perl-pod2pdf
+#  perl-pod-pom-view-restructured
+  # pod2texi provided by texinfo in base-devel
+)
+source=("${pkgname}-${pkgver}.tar.bz2")
+sha512sums=('SKIP')
+
+build() {
+  cd "${pkgbase}-${pkgver}"
+
+  ./configure --prefix=/usr
+
+  make
+}
+
+package_parallel() {
+  depends=(perl procps)
+  optdepends=('parallel-docs: documentation')
+
+  cd "${pkgbase}-${pkgver}"
+
+  make DESTDIR="$pkgdir" install
+
+  mv "$pkgdir/usr/share/doc" docs
+}
+
+package_parallel-docs() {
+  pkgdesc+=' (documentation)'
+
+  cd "${pkgbase}-${pkgver}"
+
+  install -vd "$pkgdir/usr/share/doc"
+  mv -v docs/* "$pkgdir/usr/share/doc"
+}

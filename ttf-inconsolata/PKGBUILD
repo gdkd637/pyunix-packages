@@ -1,0 +1,20 @@
+pkgname=ttf-inconsolata
+pkgver=3.000
+pkgrel=1
+pkgdesc="Monospace font for dev (PyuNiX prebuilt)"
+arch=('any')
+url="https://github.com/googlefonts/Inconsolata"
+license=('OFL')
+source=("${pkgname}-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+package() {
+  cd "Inconsolata-${pkgver}/fonts/ttf"
+
+  install -d "${pkgdir}/usr/share/fonts/TTF"
+  install -m644 *.ttf "${pkgdir}/usr/share/fonts/TTF/"
+
+  cd ../..
+  install -Dm644 OFL.txt "${pkgdir}/usr/share/licenses/${pkgname}/OFL.txt"
+}
+

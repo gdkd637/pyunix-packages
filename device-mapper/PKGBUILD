@@ -1,0 +1,44 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=device-mapper
+_pkgbase=lvm2
+pkgver=2.03.38
+pkgrel=1
+pkgdesc="Device mapper userspace library and tools (PyuNiX Minimal)"
+arch=('x86_64')
+url="https://sourceware.org/lvm2/"
+license=('LGPL-2.1-only')
+depends=('glibc' 'udev')
+makedepends=('udev' 'bash')
+source=("${pkgname}-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  export CONFIG_SHELL=/bin/bash
+  cd "lvm2-v2_03_38"
+
+  ./configure \
+    CONFIG_SHELL=/bin/bash \
+    --prefix=/usr \
+    --sbindir=/usr/bin \
+    --sysconfdir=/etc \
+    --localstatedir=/var \
+    --disable-aio \
+    --disable-readline \
+    --disable-selinux \
+    --enable-pkgconfig \
+    --enable-device-mapper \
+    --enable-udev_rules \
+    --enable-udev_sync \
+    --with-default-dm-run-dir=/run \
+    --with-udevdir=/usr/lib/udev/rules.d
+
+  make device-mapper
+}
+
+package() {
+  cd "lvm2-v2_03_38"
+
+  make DESTDIR="${pkgdir}" install_device-mapper
+
+  rm -f "${pkgdir}"/usr/lib/*.a
+}

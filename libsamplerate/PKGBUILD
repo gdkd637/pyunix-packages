@@ -1,0 +1,41 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=libsamplerate
+pkgver=0.2.2
+pkgrel=3
+pkgdesc="An audio sample rate conversion library"
+arch=(x86_64)
+url="https://libsndfile.github.io/libsamplerate/"
+license=(BSD)
+depends=(glibc)
+makedepends=(alsa-lib cmake libsndfile)
+#checkdepends=(fftw)
+provides=(libsamplerate.so)
+source=("${pkgname}-${pkgver}.tar.xz")
+sha512sums=('SKIP')
+
+build() {
+  local cmake_options=(
+    -B build
+    -D CMAKE_INSTALL_PREFIX=/usr
+    -D CMAKE_BUILD_TYPE=None
+    -D CMAKE_INSTALL_LIBDIR=lib
+    -D BUILD_SHARED_LIBS=ON
+    -S $pkgname-$pkgver
+    -D CMAKE_POLICY_VERSION_MINIMUM=3.5
+    -Wno-dev
+  )
+
+  cmake "${cmake_options[@]}"
+  cmake --build build --verbose
+}
+
+check() {
+  ctest --test-dir build --output-on-failure
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+  install -vDm 644 $pkgname-$pkgver/{AUTHORS,NEWS,README.md,ChangeLog} -t "$pkgdir/usr/share/doc/$pkgname/"
+  install -vDm 644 $pkgname-$pkgver/COPYING -t "$pkgdir/usr/share/licenses/$pkgname/"
+}
+

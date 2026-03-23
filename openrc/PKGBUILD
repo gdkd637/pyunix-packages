@@ -1,0 +1,157 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgbase=openrc
+pkgname=('openrc' 'libeinfo')
+pkgver=0.63
+pkgrel=1
+pkgdesc="OpenRC is a dependency-based init system that works with the system-provided init program"
+arch=('x86_64')
+url="https://github.com/OpenRC/openrc"
+license=('BSD-2-Clause')
+makedepends=('git' 'meson')
+source=(
+    "${pkgbase}-${pkgver}.tar.gz"
+    '0001-install-agetty-conf.patch'
+    'openrc.logrotate'
+    'openrc-user.pam'
+    'sysctl.conf'
+    'openrc-rc-conf-artix.patch'
+    'openrc-extra.tar.gz'
+    'alpm-hooks.tar.gz'
+)
+sha256sums=('SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP')
+
+prepare() {
+    cd "${srcdir}/${pkgbase}-${pkgver}"
+
+    local src
+    for src in "${source[@]}"; do
+        src="${src%%::*}"
+        src="${src##*/}"
+        [[ $src = *.patch ]] || continue
+        echo "Applying patch $src..."
+        patch -Np1 < "${srcdir}/$src"
+    done
+}
+
+check(){
+    meson test -C build --print-errorlogs
+}
+
+build(){
+    local _meson_options=(
+        -Dbranding="\"PyuNiX Linux\""
+        --sbindir=/usr/bin
+        --bindir=/usr/bin
+        --libdir=/usr/lib
+        -Dshell=/bin/bash
+        -Dpam=true
+        -Dsysvinit=true
+        -Dpkgconfig=true
+        -Dbash-completions=true
+        -Dzsh-completions=true
+        -Dnewnet=false
+        -Daudit=enabled
+        -Dselinux=disabled
+    )
+
+    pyunix-meson "${pkgbase}-${pkgver}" build "${_meson_options[@]}"
+
+    meson compile -C build
+}
+
+package_openrc() {
+    pkgdesc="Universal init system"
+    depends=(
+        'audit'
+        'bash'
+        'glibc'
+        'inetutils'
+        'libcap' 'libcap.so'
+        'netifrc'
+        'pam' 'libpam.so'
+        'psmisc'
+        'perl'
+        'libeinfo' 'libeinfo.so'
+    )
+    optdepends=(
+        'networkmanager-openrc: networkmanager init script'
+        'elogind: elogind init script'
+    )
+    provides=(
+        'init-rc'
+        'svc-manager'
+        'librc.so'
+    )
+    conflicts=('init-rc' 'svc-manager')
+    replaces=(openrc-{deptree2dot,{bash,zsh}-completions})
+    backup=(
+        'etc/rc.conf'
+        'etc/conf.d/consolefont'
+        'etc/conf.d/keymaps'
+        'etc/conf.d/hostname'
+        'etc/conf.d/modules'
+        'etc/conf.d/hwclock'
+        'etc/conf.d/etmpfiles-dev'
+        'etc/conf.d/etmpfiles-setup'
+        'etc/conf.d/udev'
+        'etc/conf.d/udev-trigger'
+        'etc/conf.d/udev-settle'
+        'etc/conf.d/localmount'
+        'etc/conf.d/netmount'
+        'etc/conf.d/bootmisc'
+        'etc/conf.d/dmesg'
+        'etc/conf.d/devfs'
+        'etc/conf.d/killprocs'
+        'etc/conf.d/swap'
+        'etc/conf.d/agetty.tty'{1,2,3,4,5,6}
+    )
+
+    meson install -C build --destdir "${pkgdir}"
+
+    install -m755 "${srcdir}"/openrc-user.pam "${pkgdir}"/etc/pam.d/openrc-user
+    install -Dm644 "${srcdir}/openrc.logrotate" "${pkgdir}"/etc/logrotate.d/openrc
+
+    install -d "${pkgdir}"/usr/lib/{rc/cache,binfmt.d,sysctl.d}
+    install -m755 "${srcdir}"/sysctl.conf "${pkgdir}"/usr/lib/sysctl.d/50-default.conf
+
+    install -Dm644 "${srcdir}/${pkgbase}-${pkgver}/LICENSE" "${pkgdir}/usr/share/licenses/openrc/LICENSE"
+
+    make -C "${srcdir}/openrc-extra" DESTDIR="${pkgdir}" install
+    make -C "${srcdir}/alpm-hooks" DESTDIR="${pkgdir}" install_openrc
+
+    rm -rf "${pkgdir}"/usr/share/openrc
+    rm -f "${pkgdir}"/usr/bin/init
+
+    install -m755 "${srcdir}/${pkgbase}-${pkgver}/support/deptree2dot/deptree2dot" "${pkgdir}"/usr/bin/deptree2dot
+
+    install -d "${srcdir}"/_libeinfo/usr/{bin,include,lib/{pkgconfig,rc/bin},share/man/man3}
+
+    mv -v "${pkgdir}"/usr/include/einfo.h "${srcdir}"/_libeinfo/usr/include/
+    mv -v "${pkgdir}"/usr/lib/libeinfo.so* "${srcdir}"/_libeinfo/usr/lib/
+    mv -v "${pkgdir}"/usr/lib/pkgconfig/einfo.pc "${srcdir}"/_libeinfo/usr/lib/pkgconfig/
+    mv -v "${pkgdir}"/usr/share/man/man3/e*.3 "${srcdir}"/_libeinfo/usr/share/man/man3/
+
+    if ls "${pkgdir}"/usr/bin/e* 1> /dev/null 2>&1; then
+        echo "Moving einfo binaries from /usr/bin/..."
+        mv -v "${pkgdir}"/usr/bin/e* "${srcdir}"/_libeinfo/usr/bin/
+    elif ls "${pkgdir}"/usr/lib/rc/bin/e* 1> /dev/null 2>&1; then
+        echo "Moving einfo binaries from /usr/lib/rc/bin/..."
+        mv -v "${pkgdir}"/usr/lib/rc/bin/e* "${srcdir}"/_libeinfo/usr/lib/rc/bin/
+    fi
+}
+
+package_libeinfo() {
+    pkgdesc="Pretty console informational display"
+    depends=('glibc')
+    provides=('libeinfo.so')
+
+    mv -v "${srcdir}"/_libeinfo/* "${pkgdir}"/
+    install -Dm644 "${srcdir}/${pkgbase}-${pkgver}/LICENSE" "${pkgdir}/usr/share/licenses/libeinfo/LICENSE"
+}

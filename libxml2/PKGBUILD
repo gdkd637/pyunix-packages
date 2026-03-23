@@ -1,0 +1,72 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgbase=libxml2
+pkgname=(
+  libxml2
+)
+pkgver=2.15.2
+pkgrel=1
+pkgdesc="XML C parser and toolkit"
+url="https://gitlab.gnome.org/GNOME/libxml2/-/wikis/home"
+arch=(x86_64)
+license=(MIT)
+depends=(
+  bash
+  glibc
+  icu
+  readline
+  zlib
+)
+makedepends=(
+  meson
+)
+source=("${pkgname}-${pkgver}.tar.xz")
+b2sums=('SKIP')
+
+prepare() {
+  cd "${pkgbase}-${pkgver}"
+
+  sed -i "/subdir('doc')/d" meson.build
+
+  if [ -f python/meson.build ]; then
+    sed -i "/doxygen_docs/d" python/meson.build
+  fi
+}
+
+build() {
+  local meson_options=(
+    --libdir=lib
+    -D icu=enabled
+    -D python=disabled
+    -D zlib=enabled
+    -D docs=disabled
+    -D legacy=enabled
+  )
+
+  rm -rf build
+
+  pyunix-meson "${pkgname}-${pkgver}" build "${meson_options[@]}"
+  meson compile -C build
+}
+
+check() {
+  meson test -C build --print-errorlogs
+}
+
+package_libxml2() {
+  depends+=(libicuuc.so)
+  optdepends=('python: Python bindings')
+  provides=(libxml2.so)
+
+  meson install -C build --destdir "$pkgdir"
+
+  local _m4_file=$(find "${srcdir}/${pkgbase}-${pkgver}" -name "libxml.m4" | head -n 1)
+
+  if [ -n "$_m4_file" ]; then
+    install -Dm644 "$_m4_file" -t "$pkgdir/usr/share/aclocal"
+  else
+    echo "Предупреждение: libxml.m4 не найден, пропускаем..."
+  fi
+
+  install -Dm644 "${srcdir}/${pkgbase}-${pkgver}/Copyright" -t "$pkgdir/usr/share/licenses/${pkgname}"
+}
+

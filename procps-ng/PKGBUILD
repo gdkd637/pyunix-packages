@@ -1,0 +1,39 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=procps-ng
+pkgver=4.0.6
+pkgrel=1
+pkgdesc="Utilities for monitoring your system and its processes"
+arch=('x86_64')
+url="https://gitlab.com/procps-ng/procps"
+license=('GPL' 'LGPL')
+depends=('glibc' 'ncurses')
+makedepends=('pkg-config')
+conflicts=('procps')
+provides=('procps' 'libproc2.so')
+source=("procps-ng-${pkgver}.tar.xz")
+sha256sums=('SKIP')
+
+build() {
+  cd "procps-ng-${pkgver}"
+
+  ./configure \
+    --prefix=/usr \
+    --sysconfdir=/etc \
+    --libdir=/usr/lib \
+    --bindir=/usr/bin \
+    --sbindir=/usr/bin \
+    --disable-kill \
+    --disable-modern-top \
+    --with-ncurses
+
+  make
+}
+
+package() {
+  cd "procps-ng-${pkgver}"
+
+  make DESTDIR="${pkgdir}" install
+
+  install -vDm644 COPYING -t "${pkgdir}/usr/share/licenses/${pkgname}/"
+  install -vDm644 COPYING.LIB -t "${pkgdir}/usr/share/licenses/${pkgname}/"
+}

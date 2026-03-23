@@ -1,0 +1,19 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=alsa-ucm-conf
+pkgver=1.2.15
+pkgrel=1
+pkgdesc="ALSA Use Case Manager configuration (and topologies)"
+arch=(any)
+url="https://alsa-project.org/"
+license=(BSD-3-Clause)
+source=("${pkgname}-${pkgver}.tar.bz2")
+sha512sums=('SKIP')
+
+package() {
+  cd $pkgname-$pkgver
+  install -vdm 755 "$pkgdir/usr/share/alsa/"
+  cp -av ucm2 "$pkgdir/usr/share/alsa/"
+  install -vDm 644 LICENSE -t "$pkgdir/usr/share/licenses/$pkgname"
+  install -vDm 644 README.md -t "$pkgdir/usr/share/doc/$pkgname"
+  install -vDm 644 ucm2/README.md -t "$pkgdir/usr/share/doc/$pkgname/ucm2"
+}

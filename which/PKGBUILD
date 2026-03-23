@@ -1,0 +1,25 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=which
+pkgver=2.23
+pkgrel=1
+pkgdesc='A utility to show the full path of commands'
+arch=('x86_64')
+url='https://savannah.gnu.org/projects/which/'
+license=('GPL-3.0-or-later')
+depends=(
+  bash
+  glibc
+)
+source=("${pkgname}-${pkgver}.tar.gz")
+b2sums=('SKIP')
+
+build() {
+  cd $pkgname-$pkgver
+  ./configure --prefix=/usr
+  make
+}
+
+package() {
+  cd $pkgname-$pkgver
+  make DESTDIR="$pkgdir" install
+}

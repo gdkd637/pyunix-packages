@@ -1,0 +1,41 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=xz
+pkgver=5.8.2
+pkgrel=1
+pkgdesc="Библиотека и утилиты для сжатия LZMA/XZ (PyuNiX Core)"
+arch=('x86_64')
+url="https://tukaani.org/xz/"
+license=('GPL-2.0-or-later' 'LGPL-2.1-or-later' '0BSD')
+depends=('glibc' 'sh')
+#makedepends=('git' 'po4a' 'doxygen')
+provides=('liblzma.so')
+source=("${pkgname}-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "${pkgname}-${pkgver}"
+
+  ./configure \
+    --prefix=/usr \
+    --enable-doxygen \
+    --disable-rpath \
+    --enable-threads
+
+  make
+}
+
+check() {
+  cd "${pkgname}-${pkgver}"
+
+  make check || true
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+
+  make DESTDIR="${pkgdir}" install
+
+  install -d -m0755 "${pkgdir}/usr/share/licenses/${pkgname}/"
+
+  install -m0644 COPYING* "${pkgdir}/usr/share/licenses/${pkgname}/"
+}

@@ -1,0 +1,45 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=acl
+pkgver=2.3.2
+pkgrel=1
+pkgdesc="Utilities and libraries for managing access control lists"
+arch=('x86_64')
+url="https://savannah.nongnu.org/projects/acl"
+license=('LGPL-2.1-or-later')
+depends=('glibc')
+makedepends=('attr')
+replaces=('xfsacl')
+provides=('xfsacl' 'libacl.so')
+conflicts=('xfsacl')
+source=("${pkgname}-${pkgver}.tar.xz")
+sha256sums=('SKIP')
+
+build() {
+  cd "${pkgname}-${pkgver}"
+
+  ./configure \
+    --prefix=/usr \
+    --libdir=/usr/lib \
+    --libexecdir=/usr/lib \
+    --disable-static \
+
+  sed -i -e 's/ -shared / -Wl,-O1,--as-needed\0/g' libtool
+
+  make
+}
+
+check() {
+  cd "${pkgname}-${pkgver}"
+
+  make check || :
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+
+  make DESTDIR="${pkgdir}" install
+
+  install -vDm644 doc/COPYING.LGPL -t "${pkgdir}/usr/share/licenses/${pkgname}/"
+  install -vDm644 doc/COPYING -t "${pkgdir}/usr/share/licenses/${pkgname}/"
+}
+

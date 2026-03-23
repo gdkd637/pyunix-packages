@@ -1,0 +1,35 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=python-jinja
+_name=jinja
+pkgver=3.1.6
+pkgrel=1
+epoch=1
+pkgdesc="A simple pythonic template language written in Python"
+arch=('any')
+url="https://palletsprojects.com/p/jinja/"
+license=('BSD-3-Clause')
+depends=('python' 'python-markupsafe')
+makedepends=('python-installer' 'python-setuptools' 'python-wheel' 'python-flit-core')
+source=("jinja-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "${_name}-${pkgver}"
+
+  mkdir -p dist
+
+  python -c "import flit_core.buildapi as b; b.build_wheel('dist/')"
+}
+
+#check() {
+#  cd $_name-$pkgver
+#  PYTHONPATH=src pytest
+#}
+
+package() {
+  cd $_name-$pkgver
+
+  python -m installer --destdir="${pkgdir}" dist/*.whl
+
+  install -Dm644 LICENSE.txt "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}

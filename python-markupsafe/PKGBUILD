@@ -1,0 +1,31 @@
+# Maintainer: PyuNiX Team <ctlwr@gmail.com or support@pyunix.ru>
+pkgname=python-markupsafe
+_name=markupsafe
+pkgver=3.0.3
+pkgrel=1
+pkgdesc="Implements a XML/HTML/XHTML Markup safe string for Python"
+arch=('x86_64')
+url="https://github.com/pallets/markupsafe"
+license=('BSD-3-Clause')
+depends=('glibc' 'python')
+makedepends=('python-setuptools' 'python-wheel' 'python-installer')
+source=("markupsafe-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "${_name}-${pkgver}"
+
+  python -c "import setuptools.build_meta as b; b.build_wheel('dist/')"
+}
+
+#check() {
+#  cd "${_name}-${pkgver}"
+#
+#  echo "Skip"
+#}
+
+package() {
+  cd "${_name}-${pkgver}"
+
+  python -m installer --destdir="${pkgdir}" dist/*.whl
+}
